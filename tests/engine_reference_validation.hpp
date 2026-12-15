@@ -128,6 +128,45 @@ namespace rnd::detail::validation {
 		"RomuDuoJr output does not match the original reference implementation"
 	);
 
+	// RomuDuoJr seeding, transcribed from Rhet Butler's xromu2jr initializer:
+	// https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h
+	constexpr RomuDuoJr expected_romuduojr(uint64_t s) noexcept{
+		uint64_t x = 0x9E6C63D0676A9A99ULL;
+		uint64_t y = static_cast<uint64_t>(!s) - s;
+		y *= x;
+		y ^= y >> 23 ^ y >> 51;
+		y *= x;
+		x *= y << 27 | y >> 37;
+		y ^= y >> 23 ^ y >> 51;
+		return RomuDuoJr::from_state({x, y});
+	}
+
+	constexpr bool romuduojr_seed_maps_to_butler(uint64_t seed) noexcept{
+		RomuDuoJr reseeded{};
+		reseeded.seed(seed);
+		return RomuDuoJr{seed} == expected_romuduojr(seed) && reseeded == RomuDuoJr{seed};
+	}
+	static_assert(romuduojr_seed_maps_to_butler(0));
+	static_assert(romuduojr_seed_maps_to_butler(1));
+	static_assert(romuduojr_seed_maps_to_butler(42));
+	static_assert(romuduojr_seed_maps_to_butler(uint64_t{1} << 63));
+	static_assert(romuduojr_seed_maps_to_butler(0xFEEDFACEFEEDFACEULL));
+	static_assert(romuduojr_seed_maps_to_butler(UINT64_MAX));
+	static_assert(RomuDuoJr{} == RomuDuoJr{0xFEEDFACEFEEDFACEULL});
+
+	// Seeds that differ only in the top bit stay distinct; 0 and UINT64_MAX
+	// are the one documented pair that shares a state.
+	static_assert(RomuDuoJr{uint64_t{1}} != RomuDuoJr{(uint64_t{1} << 63) | 1});
+	static_assert(RomuDuoJr{uint64_t{0}} != RomuDuoJr{uint64_t{1} << 63});
+	static_assert(RomuDuoJr{uint64_t{0}} == RomuDuoJr{UINT64_MAX});
+	static_assert(RomuDuoJr{uint32_t{42}} == RomuDuoJr{uint64_t{42}});
+
+	// Pinned sequence. A change here changes users' replayed sequences.
+	static_assert(arrays_equal(prng_outputs(RomuDuoJr{uint64_t{42}}), fixed_array<uint64_t, 6>{{
+		0x4674A0BDB89BD55CULL, 0xB10C1A5B4C225231ULL, 0xCBC636854492769DULL,
+		0xED7522F8509CBFA0ULL, 0x169C6E8EF63E5DA1ULL, 0x25BF1A175720816BULL
+	}}));
+
 	// Bob Jenkins' Small Fast reference implementation.
 	// https://burtleburtle.net/bob/rand/smallprng.html
 	struct jsf32_state{
