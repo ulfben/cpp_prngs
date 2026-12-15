@@ -1,4 +1,5 @@
 #include "engine_reference_validation.hpp"
+#include "seeding_validation.hpp"
 #include <rnd/random.hpp>
 
 using namespace rnd;

@@ -1,4 +1,5 @@
 #include "engine_reference_validation.hpp"
+#include "seeding_validation.hpp"
 #include "wide_multiply_validation.hpp"
 #include "gtest/gtest.h"
 #include <rnd/random.hpp>
@@ -8,6 +9,8 @@
 #include <list>
 #include <limits>
 #include <span>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -995,6 +998,30 @@ TYPED_TEST(RandomTypedTest, ChildAdvancesParent){
     [[maybe_unused]] auto child = parent.child();
 
     EXPECT_FALSE(parent == original);
+}
+
+TEST(RandomSeedTest, SmallFast8TinyLoopSeedsDoNotHangBoundedDraws){
+    // Seed 0x56D5CC61 used to land on a fixed point that outputs 0xB4 forever,
+    // which next(37) always rejects. It now gets seed 0's state.
+    rnd::Random<SmallFast8> rng{std::uint64_t{0x56D5CC61u}};
+    EXPECT_EQ(rng.engine(), SmallFast8{std::uint64_t{0}});
+    for(int i = 0; i < 64; ++i){
+        EXPECT_LT(rng.next(std::uint8_t{37}), 37u);
+    }
+}
+
+TEST(SeedFromTextTest, RuntimeStringsMatchCompileTimeLiterals){
+    const std::string name = "my_game_seed";
+    const std::string_view view = name;
+    constexpr std::uint64_t expected = rnd::seed::from_text("my_game_seed");
+    EXPECT_EQ(rnd::seed::from_text(view), expected);
+    EXPECT_EQ(rnd::seed::from_text(name.data(), name.size()), expected);
+
+    // Typical use: one stable seed per named generator.
+    rnd::Random<RomuDuoJr> loot{rnd::seed::from_text("loot")};
+    rnd::Random<RomuDuoJr> loot_again{rnd::seed::from_text(std::string{"loot"})};
+    EXPECT_EQ(loot, loot_again);
+    EXPECT_NE(loot, rnd::Random<RomuDuoJr>{rnd::seed::from_text("weather")});
 }
 
 template<class Engine>
