@@ -7,7 +7,7 @@ The canonical benchmark sources are:
 - `random_bounded_float.cpp`: compares bounded floating-point generation.
 
 The general public API comparisons currently include `QuarkBurst64`,
-`RomuDuoJr`, and `Konadare192`. The bounded-integer benchmark also measures
+`RomuDuoJr`, `Konadare192`, and `Sirius64`. The bounded-integer benchmark also measures
 native-width and promoted-width calls separately for `SmallFast8` and
 `SmallFast16`. Add or remove engine headers and their `BENCHMARK_TEMPLATE`
 registrations in the two `random_bounded_*.cpp` sources to change that set.

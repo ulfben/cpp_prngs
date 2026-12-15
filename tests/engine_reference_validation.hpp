@@ -3,6 +3,7 @@
 #include <rnd/engines/pcg32.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
+#include <rnd/engines/sirius64.hpp>
 #include <rnd/engines/small_fast8.hpp>
 #include <rnd/engines/small_fast16.hpp>
 #include <rnd/engines/small_fast32.hpp>
@@ -61,6 +62,7 @@ namespace rnd::detail::validation {
 	static_assert(state_api_round_trip<XorShift32Star8>());
 	static_assert(state_api_round_trip<Xoshiro256SS>());
 	static_assert(state_api_round_trip<QuarkBurst64>());
+	static_assert(state_api_round_trip<Sirius64>());
 
 	constexpr fixed_array<uint32_t, 6> pcg32_reference{{
 		0xa15c02b7, 0x7b47f409, 0xba1d3330,
@@ -81,6 +83,23 @@ namespace rnd::detail::validation {
 		arrays_equal(prng_outputs(QuarkBurst64::from_state(QuarkBurst64::state_type{1, 2, 3})), quarkburst64_reference),
 		"QuarkBurst64 output does not match the archived reference implementation"
 	);
+
+	// First six outputs of Matteo Zapparoli's C implementation with state zero.
+	// https://github.com/matteo65/Sirius64/blob/main/C/sirius64.c
+	constexpr fixed_array<uint64_t, 6> sirius64_reference{{
+		0x957B2503714CA910ULL, 0x2A7FDE2E09C8941CULL,
+		0xCE671D214E835218ULL, 0x930A3C5C13912838ULL,
+		0xCEF2ED2585332F5EULL, 0x7243290EFB342F0BULL
+	}};
+	static_assert(arrays_equal(prng_outputs(Sirius64{0}), sirius64_reference));
+	static_assert(Sirius64{UINT64_MAX}() == 0xABE5ED16009A2D58ULL);
+
+	// Skipping 2^64 - 1 draws leaves one step to the initial state.
+	static_assert([]{
+		Sirius64 rng{0};
+		rng.discard(UINT64_MAX);
+		return rng.next() == 0 && rng.state().state == 0;
+	}());
 
 	// Original RomuDuoJr transition from Mark Overton's 2020 reference code.
 	// https://www.romu-random.org/code.c

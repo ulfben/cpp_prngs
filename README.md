@@ -120,6 +120,7 @@ These are the normal choices for desktop applications and other targets with eff
 |--------|-------:|------:|-------------|
 | [`PCG32`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | C++ port of [Melissa O’Neill’s minimal PCG32](https://www.pcg-random.org/download.html#minimal-c-implementation). |
 | [`SmallFast32`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | C++ port of [Bob Jenkins’ 32-bit Small Fast](https://burtleburtle.net/bob/rand/smallprng.html) generator. |
+| [`Sirius64`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/sirius64.hpp) | 64 bits | 8 bytes | C++ port of [Matteo Zapparoli’s Sirius64](https://github.com/matteo65/Sirius64). Every 64-bit seed, including zero, initializes the counter directly. `discard(n)` takes constant time. |
 | [`RomuDuoJr`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/romuduojr.hpp) | 64 bits | 16 bytes | C++ port of [Mark Overton’s RomuDuoJr](https://romu-random.org/). Winner of Rhet Butler’s [RNG Battle Royale (2020)](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/) and second fastest engine in the lineup! |
 | [`QuarkBurst64`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/quarkburst64.hpp) | 64 bits | 24 bytes | C++ port of [Eightomic’s quarkburst1x64](https://github.com/eightomic/quarkburst), previously published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c). The fastest engine in the current benchmarks. |
 | [`Konadare192`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/konadare192.hpp) | 64 bits | 24 bytes | C++ port of [Pelle Evensen's konadare192px++](https://github.com/pellevensen/PReenactiNG); the third-fastest 64-bit engine in the current benchmarks. |
@@ -191,7 +192,7 @@ The state fields are:
 | Engine | Numeric state fields |
 |--------|----------------------|
 | `SmallFast8`, `SmallFast16`, `SmallFast32`, `SmallFast64` | `a`, `b`, `c`, `d` |
-| `XorShift32Star8` | `state` |
+| `XorShift32Star8`, `Sirius64` | `state` |
 | `RomuDuoJr` | `x`, `y` |
 | `Konadare192`, `QuarkBurst64` | `a`, `b`, `c` |
 | `PCG32` | `state`, `inc` |
@@ -424,6 +425,7 @@ This repository is primarily licensed under the MIT License. See [LICENSE](https
 
 This project includes, or is based on, the following PRNG engines and reference implementations:
 
+- **Sirius64** is a port of Matteo Zapparoli’s [C implementation](https://github.com/matteo65/Sirius64/blob/main/C/sirius64.c) under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - **QuarkBurst64**: Independent C++ implementation under MIT of William Stafford Parsons’ quarkburst1x64, created for [Eightomic](https://github.com/eightomic/quarkburst) and released under [BSD-3-Clause](https://github.com/eightomic/quarkburst/commit/2f754cf4e18e6ecdfec17c2bda72a1a1aa531db5). Previously published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c).
 - **RomuDuoJr**: Based on Rhet Butler’s C++ wrapper ([public domain](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h)), itself inspired by Mark Overton’s [Romu family](https://romu-random.org/).
 - **SmallFast8 / SmallFast16**: Based on Bob Jenkins’ algorithm and M.E. O’Neill’s narrow-width constants and reference implementation ([MIT License](https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814)); see her excellent [PractRand analysis](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html).

@@ -47,6 +47,9 @@
     <ClInclude Include="..\..\include\rnd\engines\romuduojr.hpp">
       <Filter>rnd\engines</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\rnd\engines\sirius64.hpp">
+      <Filter>rnd\engines</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\rnd\engines\small_fast8.hpp">
       <Filter>rnd\engines</Filter>
     </ClInclude>

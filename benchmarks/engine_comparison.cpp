@@ -8,6 +8,7 @@
 #include <rnd/engines/pcg32.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
+#include <rnd/engines/sirius64.hpp>
 #include <rnd/engines/small_fast8.hpp>
 #include <rnd/engines/small_fast16.hpp>
 #include <rnd/engines/small_fast32.hpp>
@@ -53,6 +54,7 @@ BENCHMARK_TEMPLATE(BM_EngineNext, Xoshiro256SS);
 BENCHMARK_TEMPLATE(BM_EngineNext, RomuDuoJr);
 BENCHMARK_TEMPLATE(BM_EngineNext, Konadare192);
 BENCHMARK_TEMPLATE(BM_EngineNext, QuarkBurst64);
+BENCHMARK_TEMPLATE(BM_EngineNext, Sirius64);
 
 template<class Engine>
 void BM_StandardEngine(benchmark::State& state){
