@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
-  SmallFast64 PRNG - a modern C++ 32-bit two-rotate implementation of Jenkins Small Fast PRNG.
+  SmallFast32 PRNG - a modern C++ 32-bit two-rotate implementation of Jenkins Small Fast PRNG.
 
   Original algorithm and C code by Bob Jenkins (public domain)
   https://burtleburtle.net/bob/rand/smallprng.html
@@ -43,26 +43,21 @@ public:
 
 	public:
 	constexpr SmallFast32() noexcept
-		: SmallFast32(0xBADC0FFEu){}
+		: SmallFast32(seed_type{0xBADC0FFEu}){}
 
-	//64-bit constructor for convenience and better seeding quality.
-	//but for backwards compatibility with the original implementation, a 32-bit constructor is provided too.
+	// SmallFast32 takes a 64-bit seed on every platform.
+	// Seeds that fit in 32 bits set up the state exactly as Bob Jenkins'
+	// original does, so you get his reference sequences. Larger seeds also
+	// spread their upper 32 bits across the state, so every seed value
+	// starts from its own state.
+	// Accepting 64 bits is cheap even on small boards: on an Arduino
+	// (ATmega32U4) it adds only about 100 bytes of flash.
 	explicit constexpr SmallFast32(seed_type seed) noexcept
 		: a(0xf1ea5eedu)
 		, b(static_cast<u32>(seed))
-		, c(static_cast<u32>(seed >> 32))
+		, c(static_cast<u32>(seed >> 32) != 0 ? static_cast<u32>(seed >> 32) : static_cast<u32>(seed))
 		, d(static_cast<u32>(seed ^ (seed >> 32))){
-		discard(20); //warmup
-	}
-
-	// Overload for 32-bit seeds, only to be able to validate against the original implementation
-	// The 64-bit seed constructor is the primary one and should be preferred for better seeding quality.
-	explicit constexpr SmallFast32(u32 seed) noexcept
-		: a(0xf1ea5eedu)
-		, b(seed)
-		, c(seed)
-		, d(seed){
-		discard(20); //warmup
+		discard(20); // warmup
 	}
 
 	constexpr void seed() noexcept{

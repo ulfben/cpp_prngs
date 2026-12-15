@@ -9,11 +9,11 @@ The classic C `srand()` / `rand()` interface is explicitly described by the C++ 
 
 C++11 introduced `<random>`, which is much better, but it still has several practical drawbacks for game development:
 
-* **Seeding the built-in engines correctly is notoriously difficult.** Supplying enough high-quality seed material is [easy to get wrong](https://www.pcg-random.org/posts/cpp-seeding-surprises.html), and awkward enough to have motivated multiple C++ committee proposals, including [P0205R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2021/p0205r1.html) and [P0347R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0347r1.html). For games, this makes it harder than it should be to create reliable deterministic runs, procedural worlds and replays.
+* **The standard random facilities cannot currently run at compile time.** Engines and distributions in `<random>` are not `constexpr`, so they cannot be used to generate lookup tables, test data, procedural content, or other random-derived values during compilation. Making the deterministic `<random>` facilities `constexpr` is still only proposed for C++29 in [P3791R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3791r1.html).
 
 * **Standard distributions are not portable across standard-library implementations.** Given the same engine state, distributions such as `std::normal_distribution` are not required to produce the same sequence of values on different platforms. That means a procedural level, simulation, or replay can diverge between Windows, Linux, consoles, or different compiler libraries even when the seed is identical. See [P2059R0: Make Pseudo-random Numbers Portable](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p2059r0.pdf).
 
-* **The standard random facilities cannot currently run at compile time.** Engines and distributions in `<random>` are not `constexpr`, so they cannot be used to generate lookup tables, test data, procedural content, or other random-derived values during compilation. Making the deterministic `<random>` facilities `constexpr` is still only proposed for C++29 in [P3791R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2026/p3791r1.html).
+* **Seeding the built-in engines correctly is notoriously difficult.** Supplying enough high-quality seed material is [easy to get wrong](https://www.pcg-random.org/posts/cpp-seeding-surprises.html), and awkward enough to have motivated multiple C++ committee proposals, including [P0205R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2021/p0205r1.html) and [P0347R1](https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0347r1.html).
 
 The most widely used general-purpose engine in the C++ standard library is probably the Mersenne Twister, [`std::mt19937`](https://eel.is/c++draft/rand.predef). It is a respectable generator, but it requires **624 state words - typically around 2.5 KiB of internal state**. All else being equal, a large state puts more pressure on CPU caches. Modern generators such as [xoshiro256**](https://prng.di.unimi.it/), [PCG](https://www.pcg-random.org/paper.html), and [Romu](https://www.romu-random.org/) require much less state and offer [significantly better performance](https://github.com/ulfben/cpp_prngs/#performance-benchmarks). The engines included here range from **4 bytes of state** for tiny microcontroller-oriented generators to 32 bytes for general-purpose 64-bit generators.
 
@@ -22,7 +22,7 @@ For a deep, game-focused comparison of 47 PRNGs across nine platforms, see Rhet 
 So, if you want a random-number generator that is:
 
 * compact (**4–32 bytes of state**) and [fast](https://github.com/ulfben/cpp_prngs#performance-benchmarks)
-* deterministic across platforms for supported fixed-width integer operations (and for floating-point operations when the representation and arithmetic behavior match)
+* deterministic across platforms[^determinism]
 * [easy to seed](https://github.com/ulfben/cpp_prngs#seeding)
 * [feature-rich](https://github.com/ulfben/cpp_prngs#random-api), with integers, floats, coin flips, weighted draws, random element selection, Gaussian samples, raw bits
 * usable at compile time with `constexpr`
@@ -31,6 +31,13 @@ So, if you want a random-number generator that is:
 …go ahead and copy the complete `include/` directory into your project, and go forth and prosper. Let me know if you find bugs or add any cool new features!
 
 [Try it on Compiler Explorer!](https://compiler-explorer.com/z/PrjqfrP5z)
+
+[^determinism]: Integer operations produce identical results across
+    platforms supporting the required fixed-width integer types.
+    Floating-point operations additionally require matching numeric
+    representations, rounding behavior, and arithmetic semantics.
+    Compiler optimizations that alter floating-point semantics
+    (such as `-ffast-math`) may affect reproducibility.
 
 ---
 
@@ -220,7 +227,7 @@ The state fields are:
 
 ### Unbiased bounded integers
 
-Turning a random engine value into a smaller range is slightly trickier than it first appears. An 8-bit engine, for example, has 256 possible outputs (`0..255`). If we ask for `next(10)`, those 256 values cannot be divided evenly among 10 results: `256 = 25 * 10 + 6`. A naive mapping therefore makes six results slightly more likely than the other four. This is **range-reduction bias**.
+Turning a random engine value into a smaller range is slightly trickier than it first appears. An 8-bit engine, for example, has 256 possible outputs (`0..255`). If we ask for a value between 0-9 with `next(10)`, those 256 values cannot be divided evenly among 10 results: `256 = 25 * 10 + 6`. A naive mapping therefore makes six results slightly more likely than the other four. This is **range-reduction bias**.
 
 `cpp_prngs` uses [Daniel Lemire's multiply-and-reject method](https://lemire.me/blog/2016/06/30/fast-random-shuffling/). A random value is multiplied by the requested bound; the upper half of that product gives the result in `[0, bound)`, while the lower half tells us whether the draw landed in the small leftover region responsible for the bias. Those few values are rejected and redrawn, giving every possible result equal probability.
 
