@@ -310,7 +310,11 @@ namespace rnd::detail::validation {
 		};
 		if((state.a | state.b | state.c | state.d) == 0) state.a = 0xEDu;
 		auto rng = SmallFast8::from_state(state);
-		rng.discard(20);
+		const auto start = rng;
+		for(int i = 0; i < 20; ++i){
+			rng.next();
+			if(rng == start) return expected_small_fast8(0); // loop of 20 states or fewer
+		}
 		return rng;
 	}
 
@@ -395,6 +399,29 @@ namespace rnd::detail::validation {
 	static_assert(SmallFast16{uint64_t{42}} != SmallFast16{(uint64_t{1} << 48) + 42});
 	static_assert(XorShift32Star8{uint64_t{42}} != XorShift32Star8{(uint64_t{1} << 32) + 42});
 	static_assert(XorShift32Star8{uint64_t{0}} != XorShift32Star8{(uint64_t{1} << 32) | 1});
+
+	// SmallFast8 seeds on loops of 10 states or fewer, found by mapping all 2^32
+	// states. Bounded draws could reject every value on such a loop and never
+	// return, so these seeds use seed 0's state. The first is a fixed point
+	// that would output 0xB4 forever.
+	constexpr uint32_t small_fast8_tiny_loop_seeds[] = {
+		0x56D5CC61u,
+		0x193D3808u, 0xE68A7C65u,
+		0x9A4E7DCCu, 0x3A865333u, 0xD8B33315u,
+		0xBE1C6C80u, 0xA3286688u, 0x8B2D538Eu,
+		0x6589BBDDu, 0x56329BBAu, 0x454767A9u, 0xA826FFBCu,
+		0x2C162D54u, 0x2E67E0BBu, 0xE36D1F37u, 0x58D77882u, 0xC0924A4Fu,
+		0xF24C8EE2u, 0xC964121Au, 0x770CE886u, 0x8D15EFF8u, 0x64FC5804u
+	};
+
+	constexpr bool small_fast8_tiny_loops_use_seed_zero(){
+		for(const uint32_t seed : small_fast8_tiny_loop_seeds){
+			if(SmallFast8{uint64_t{seed}} != SmallFast8{uint64_t{0}}) return false;
+			if(SmallFast8{uint64_t{seed}} != expected_small_fast8(seed)) return false;
+		}
+		return true;
+	}
+	static_assert(small_fast8_tiny_loops_use_seed_zero());
 
 	// The all-zero cases share seed 0's state instead of producing a stuck engine.
 	static_assert(SmallFast8{uint64_t{0xED000000u}} == SmallFast8{uint64_t{0}});

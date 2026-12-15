@@ -321,41 +321,64 @@ Performance depends on the compiler, standard library, build settings, CPU, and 
 
 ---
 
-## Seeding 
+## Seeding
 
-All engines in this library are seeded from a single `uint64_t` value. They provide a fixed default seed, so default construction (`Random<E>()`) is always valid - but produces the *same* sequence every time.
+Every engine takes a single `uint64_t` seed, on every platform. Default construction (`Random<E>()`) is always valid and uses a fixed seed, so it produces the *same* sequence every run.
 
-To get varied sequences, you’ll want to provide a high-entropy seed. `std::random_device` is often used for this - it's typically backed by an operating-system entropy source and [works fine on most platforms](https://codingnest.com/generating-random-numbers-using-c-standard-library-the-problems/). But it can be slow, unavailable (e.g. on embedded systems, or at compile time), and is unsuitable when you need determinism.
+The same seed gives the same sequence on every platform, and the seed handling is identical for every integer width: `Random<E>{42}`, `Random<E>{uint8_t{42}}` and `rng.seed(42ULL)` all start from the same state. Seeds that only differ a little, like 1, 2, 3, still give unrelated sequences.
 
-In game development, determinism is often useful - for example in procedural generation, tests, or replays. In these cases, consistent seeds let you reproduce the same output across runs and platforms.
+### Choosing a seed
 
-An optional standalone [`seeding.hpp`](https://gist.github.com/ulfben/76518f306880bb7a014e35832c555cf6) is available separately from this repository. It is a collection of example seeding techniques for runtime and compile-time contexts, using sources such as timestamps, thread IDs, game assets, player data, and compilation metadata.
+In game development determinism is often what you want - for procedural generation, tests, or replays. For that, use a fixed number, or turn a name into a seed with `rnd::seed::from_text`:
 
 ```cpp
-#include "seeding.hpp" // Download from the linked gist
+#include <rnd/random.hpp>
+#include <rnd/seeding.hpp>
 
-//Example usage:
-using rnd::Random; 
+// The same text always gives the same seed: on every platform, at compile time
+// and at runtime, and in future versions of this library.
+constexpr uint64_t world_seed = rnd::seed::from_text("my_game_seed");
+rnd::Random<rnd::Xoshiro256SS> world{world_seed};
 
-// Compile-time seeding:
-constexpr auto seed1 = seed::from_text("my_game_seed");
-constexpr auto seed2 = seed::from_source();           // Different for each compilation unit (source file)
-constexpr auto seed3 = SEED_UNIQUE_FROM_SOURCE();     // Different for each macro expansion, even within the same source file
+// One stable generator per subsystem, so changes in one don't shift the others.
+rnd::Random<rnd::SmallFast32> loot{rnd::seed::from_text("loot")};
+rnd::Random<rnd::SmallFast32> weather{rnd::seed::from_text("weather")};
 
-// Runtime seeding:
-rnd::Random<rnd::SmallFast32> rng1(seed::from_time());		  // High resolution clock
-rnd::Random<rnd::SmallFast64> rng2(seed::from_system_entropy());// Uses std::random_device (hardware/system entropy)
-
-// Sources of run-to-run variation:
-rnd::Random<rnd::RomuDuoJr> rng3(seed::from_thread());          // Unique per thread
-rnd::Random<rnd::PCG32>     rng4(seed::from_stack());			  // Varies per run of the application, if ASLR is active
-rnd::Random<rnd::PCG32>     rng5(seed::from_cpu_time());		  // Varies with CPU time consumed by the process; can reflect workload or scheduling
-
-// Combine all available sources:
-rnd::Random<rnd::Xoshiro256SS> rng6(seed::from_all());          // Combines all sources (time, thread, stack, heap, compile time, source data, hw entropy, etc.)
+// A seed phrase typed in by the player (std::string, std::string_view, or a pointer and length).
+rnd::Random<rnd::RomuDuoJr> run{rnd::seed::from_text(player_phrase)};
 ```
 
-These utilities help you seed your random number generators appropriately - whether you need compile-time evaluation, reproducibility, run-to-run variation, or unpredictability.
+`from_text` is a hash ([FNV-1a](http://www.isthe.com/chongo/tech/comp/fnv/) finished with Pelle Evensen's [xNASAM](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html) mixer), so similar names like `"level1"` and `"level2"` give unrelated seeds. It works on AVR too.
+
+When you want a *different* sequence each run, seed from an entropy source instead. `std::random_device` is typically backed by the operating system and [works fine on most platforms](https://codingnest.com/generating-random-numbers-using-c-standard-library-the-problems/):
+
+```cpp
+#include <random>
+
+std::random_device entropy;
+const uint64_t seed = (uint64_t{entropy()} << 32) | entropy();
+rnd::Random<rnd::Xoshiro256SS> rng{seed}; // store `seed` if you want to replay this run
+```
+
+It can be slow, and it is unavailable on embedded targets like AVR. There, mix whatever varies between runs (a free-running timer, an unconnected analog pin, the time until the first button press) into the seed. None of these are cryptographically secure, and neither are the engines.
+
+### Narrow engines and what they can't do
+
+A seed can't give an engine more variety than its state can hold. `SmallFast8` and `XorShift32Star8` keep 4 bytes of state, so they fold the 64-bit seed down to 32 bits: some different seeds must share a state. With only 4 bytes, a small share of `SmallFast8` seeds also land on short cycles; about 1 seed in 13,000 repeats within a million draws. The 23 seeds that would land on loops of 10 states or fewer are replaced with seed 0, so no seed can make a bounded draw hang.
+
+Each engine's header explains how it uses the seed.
+
+### Sequence changes before 1.0
+
+Seed handling was unified before 1.0. Sequences recorded with earlier versions change for:
+
+- **SmallFast32**: nonzero seeds below 2<sup>32</sup> passed as 64-bit values (including every small `Random<SmallFast32>` seed) now follow Bob Jenkins' reference sequences.
+- **SmallFast8, SmallFast16**: seeds wider than 8 or 16 bits were truncated before; they now use all their bits. Seeds that fit keep their old sequences, apart from the 23 `SmallFast8` seeds above.
+- **XorShift32Star8**: every seed. The seed is now scrambled so that nearby seeds start far apart.
+- **RomuDuoJr**: every seed, including the default. The seed now follows Rhet Butler's original initializer, so seeds that differ only in their top bit are no longer identical.
+- **`child()`**: now consumes one full 64-bit seed from the parent, so children of narrow engines differ.
+
+From 1.0, seed-to-sequence mappings and `rnd::seed::from_text` are fixed; changing one would be a breaking change.
 
 ---
 
@@ -442,6 +465,8 @@ This project includes, or is based on, the following PRNG engines and reference 
 - **splitmix64**: By Sebastiano Vigna ([public domain](https://prng.di.unimi.it/splitmix64.c)).
 - **PCG32**: Based on M.E. O’Neill’s reference implementation ([Apache License 2.0](https://github.com/imneme/pcg-c-basic/)).
 - **konadare192px++**: By Pelle Evensen ([Apache License 2.0](https://github.com/pellevensen/PReenactiNG)).
+- **xNASAM** mixer used by `rnd::seed`: By [Pelle Evensen](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html).
+- **lowbias32** seed scrambler used by `XorShift32Star8`: By [Chris Wellons](https://nullprogram.com/blog/2018/07/31/) ([public domain](https://github.com/skeeto/hash-prospector)).
 
 Where applicable, copyright and license information is included in the header of each source file.
 

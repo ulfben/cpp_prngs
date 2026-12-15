@@ -75,9 +75,21 @@ public:
 	// about 1 seed in 13,000 repeats within a million draws. That comes from the
 	// engine's tiny state, not from this seeding: three of O'Neill's 256
 	// reference seeds already repeat within 15 million draws.
+	// A handful of seeds are far worse: 23 of them sit on loops of 10 states
+	// or fewer, one of which repeats a single value forever. Such an engine
+	// could make a bounded draw like next(37) reject every value and never
+	// return. Those loops are all shorter than the warmup, so we spot them by
+	// watching for the starting state to come back, and use seed 0 instead.
 	explicit constexpr SmallFast8(seed_type seed) noexcept
 		: SmallFast8(seed_state(rnd::detail::fold_seed_to_32(seed)), Direct{}){
-		discard(20); // Warm up the state
+		const SmallFast8 start = *this;
+		for(int i = 0; i < 20; ++i){ // Warm up the state
+			next();
+			if(*this == start){
+				*this = SmallFast8{seed_type{0}};
+				return;
+			}
+		}
 	}
 
 	constexpr void seed() noexcept{
