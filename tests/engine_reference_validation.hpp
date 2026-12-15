@@ -252,6 +252,125 @@ namespace rnd::detail::validation {
 	);
 	static_assert(XorShift32Star8{uint32_t{0}} == XorShift32Star8{});
 
+	// Seed-to-state mappings for the narrow engines, written independently of
+	// the engines' own helpers. SmallFast8 and XorShift32Star8 first fold the
+	// 64-bit seed to 32 bits: lo ^ hi * 0x9E3779B9.
+	constexpr uint32_t expected_fold(uint64_t seed) noexcept{
+		return static_cast<uint32_t>(seed) ^ (static_cast<uint32_t>(seed >> 32) * 0x9E3779B9u);
+	}
+
+	// SmallFast8: {0xED ^ v3, v0, v0 ^ v1, v0 ^ v2} over the folded bytes, then
+	// 20 discards. The single seed that would give all zeros uses seed 0's state.
+	constexpr SmallFast8 expected_small_fast8(uint64_t seed) noexcept{
+		const uint32_t v = expected_fold(seed);
+		const auto v0 = static_cast<uint8_t>(v);
+		SmallFast8::state_type state{
+			static_cast<uint8_t>(0xEDu ^ (v >> 24)), v0,
+			static_cast<uint8_t>(v0 ^ static_cast<uint8_t>(v >> 8)),
+			static_cast<uint8_t>(v0 ^ static_cast<uint8_t>(v >> 16))
+		};
+		if((state.a | state.b | state.c | state.d) == 0) state.a = 0xEDu;
+		auto rng = SmallFast8::from_state(state);
+		rng.discard(20);
+		return rng;
+	}
+
+	// SmallFast16: the same layout over 16-bit words of the unfolded seed.
+	constexpr SmallFast16 expected_small_fast16(uint64_t seed) noexcept{
+		const auto w0 = static_cast<uint16_t>(seed);
+		SmallFast16::state_type state{
+			static_cast<uint16_t>(0x5eedu ^ (seed >> 48)), w0,
+			static_cast<uint16_t>(w0 ^ static_cast<uint16_t>(seed >> 16)),
+			static_cast<uint16_t>(w0 ^ static_cast<uint16_t>(seed >> 32))
+		};
+		if((state.a | state.b | state.c | state.d) == 0) state.a = 0x5eedu;
+		auto rng = SmallFast16::from_state(state);
+		rng.discard(20);
+		return rng;
+	}
+
+	// XorShift32Star8: the folded seed, scrambled by Wellons' lowbias32, is the
+	// state; zero uses the default.
+	constexpr uint32_t expected_lowbias32(uint32_t x) noexcept{
+		x ^= x >> 16;
+		x *= 0x7feb352du;
+		x ^= x >> 15;
+		x *= 0x846ca68bu;
+		x ^= x >> 16;
+		return x;
+	}
+
+	constexpr XorShift32Star8 expected_xorshift32star8(uint64_t seed) noexcept{
+		const uint32_t v = expected_lowbias32(expected_fold(seed));
+		return v != 0 ? XorShift32Star8::from_state({v}) : XorShift32Star8{};
+	}
+
+	template <class Engine, class Expected>
+	constexpr bool narrow_seed_maps_to_reference(uint64_t seed, Expected expected) noexcept{
+		Engine reseeded{};
+		reseeded.seed(seed);
+		return Engine{seed} == expected(seed) && reseeded == Engine{seed};
+	}
+
+	constexpr uint64_t narrow_seed_cases[] = {
+		0, 1, 123, 255, 256, 0xFFFF, 0x10000, UINT32_MAX,
+		uint64_t{1} << 32, (uint64_t{1} << 32) + 42, uint64_t{1} << 63, UINT64_MAX,
+		0xED000000u,              // SmallFast8's all-zero case
+		0x5EED000000000000ULL,    // SmallFast16's all-zero case
+		(uint64_t{1} << 32) | 0x9E3779B9u // folds to zero
+	};
+
+	constexpr bool narrow_seed_mappings_match(){
+		for(const uint64_t seed : narrow_seed_cases){
+			if(!narrow_seed_maps_to_reference<SmallFast8>(seed, expected_small_fast8)) return false;
+			if(!narrow_seed_maps_to_reference<SmallFast16>(seed, expected_small_fast16)) return false;
+			if(!narrow_seed_maps_to_reference<XorShift32Star8>(seed, expected_xorshift32star8)) return false;
+		}
+		return true;
+	}
+	static_assert(narrow_seed_mappings_match());
+
+	// Small seeds keep the native reference initialization (SmallFast engines);
+	// XorShift32Star8 scrambles every seed.
+	static_assert(SmallFast8{uint64_t{123}} == SmallFast8{uint8_t{123}});
+	static_assert(SmallFast16{uint64_t{123}} == SmallFast16{uint16_t{123}});
+	static_assert(XorShift32Star8{uint64_t{123}} == XorShift32Star8::from_state({expected_lowbias32(123)}));
+
+	// Equal numeric seeds give equal state regardless of the caller's width.
+	static_assert(SmallFast8{uint8_t{200}} == SmallFast8{uint64_t{200}});
+	static_assert(SmallFast8{uint32_t{UINT32_MAX}} == SmallFast8{uint64_t{UINT32_MAX}});
+	static_assert(SmallFast16{uint16_t{UINT16_MAX}} == SmallFast16{uint64_t{UINT16_MAX}});
+	static_assert(SmallFast16{uint32_t{0x12345678u}} == SmallFast16{uint64_t{0x12345678u}});
+	static_assert(XorShift32Star8{uint16_t{0xBEEF}} == XorShift32Star8{uint64_t{0xBEEF}});
+	static_assert(XorShift32Star8{uint32_t{UINT32_MAX}} == XorShift32Star8{uint64_t{UINT32_MAX}});
+
+	// Defaults are unchanged: the reference seeds 0xDC, 0xBADC and O'Neill's default state.
+	static_assert(SmallFast8{} == SmallFast8{uint8_t{0xDC}});
+	static_assert(SmallFast16{} == SmallFast16{uint16_t{0xBADC}});
+
+	// Bits above the native seed width now reach the state.
+	static_assert(SmallFast8{uint64_t{42}} != SmallFast8{uint64_t{42 + 256}});
+	static_assert(SmallFast8{uint64_t{42}} != SmallFast8{(uint64_t{1} << 32) + 42});
+	static_assert(SmallFast8{uint64_t{0}} != SmallFast8{(uint64_t{1} << 32) | 1});
+	static_assert(SmallFast16{uint64_t{42}} != SmallFast16{uint64_t{42 + 65536}});
+	static_assert(SmallFast16{uint64_t{42}} != SmallFast16{(uint64_t{1} << 48) + 42});
+	static_assert(XorShift32Star8{uint64_t{42}} != XorShift32Star8{(uint64_t{1} << 32) + 42});
+	static_assert(XorShift32Star8{uint64_t{0}} != XorShift32Star8{(uint64_t{1} << 32) | 1});
+
+	// The all-zero cases share seed 0's state instead of producing a stuck engine.
+	static_assert(SmallFast8{uint64_t{0xED000000u}} == SmallFast8{uint64_t{0}});
+	static_assert(SmallFast16{uint64_t{0x5EED000000000000ULL}} == SmallFast16{uint64_t{0}});
+	static_assert(XorShift32Star8{(uint64_t{1} << 32) | 0x9E3779B9u} == XorShift32Star8{});
+	static_assert(XorShift32Star8{uint64_t{0}} == XorShift32Star8{});
+
+	// Pinned wide-seed sequences. A change here changes users' replayed sequences.
+	static_assert(arrays_equal(prng_outputs(SmallFast8{(uint64_t{1} << 32) + 42}),
+		fixed_array<uint8_t, 6>{{0x06, 0xF3, 0x10, 0xCA, 0x50, 0x26}}));
+	static_assert(arrays_equal(prng_outputs(SmallFast16{(uint64_t{1} << 32) + 42}),
+		fixed_array<uint16_t, 6>{{0x7984, 0x7BD6, 0x4261, 0xFB52, 0xB2A9, 0xD630}}));
+	static_assert(arrays_equal(prng_outputs(XorShift32Star8{(uint64_t{1} << 32) + 42}),
+		fixed_array<uint8_t, 6>{{0xAF, 0xCE, 0x61, 0xD8, 0x08, 0x9B}}));
+
 	struct jsf64_state{
 		uint64_t a, b, c, d;
 	};
