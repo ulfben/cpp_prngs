@@ -4,9 +4,17 @@
 using namespace rnd;
 
 volatile uint64_t output;
-volatile uint16_t input = 0x8000;
 volatile float float_output;
 volatile double double_output;
+
+// Read a volatile seed so the AVR compiler has to generate code for each
+// engine instead of folding its first draw into a compile-time constant.
+volatile uint16_t seed_input = 0x8000;
+
+template <class Generator>
+Generator make_seeded(){
+	return Generator{static_cast<typename Generator::seed_type>(seed_input)};
+}
 
 struct LootDrop{
 	uint8_t id;
@@ -50,26 +58,27 @@ static_assert(validate_constexpr_double(), "binary32 double must support constex
 #endif
 
 void setup(){
-	PCG32 pcg;
-	Konadare192 konadare;
-	QuarkBurst64 quarkburst;
-	RomuDuoJr romu;
-	SmallFast8 small_fast_8;
-	SmallFast16 small_fast_16;
-	SmallFast32 small_fast_32;
-	SmallFast64 small_fast_64;
-	XorShift32Star8 xorshift_32_star_8{static_cast<uint32_t>(input)};
-	Xoshiro256SS xoshiro;
+	auto pcg = make_seeded<PCG32>();
+	auto konadare = make_seeded<Konadare192>();
+	auto quarkburst = make_seeded<QuarkBurst64>();
+	auto romu = make_seeded<RomuDuoJr>();
+	auto sirius = make_seeded<Sirius64>();
+	auto small_fast_8 = make_seeded<SmallFast8>();
+	auto small_fast_16 = make_seeded<SmallFast16>();
+	auto small_fast_32 = make_seeded<SmallFast32>();
+	auto small_fast_64 = make_seeded<SmallFast64>();
+	auto xorshift_32_star_8 = make_seeded<XorShift32Star8>();
+	auto xoshiro = make_seeded<Xoshiro256SS>();
 
-	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^
+	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^ sirius() ^
 		small_fast_8() ^ small_fast_16() ^ small_fast_32() ^ small_fast_64() ^
 		xorshift_32_star_8() ^ xoshiro();
 
 	// Exercise the shared Random<E> frontend across all supported result widths.
-	rnd::Random<PCG32> random_32;
-	rnd::Random<RomuDuoJr> random_64;
-	rnd::Random<SmallFast8> random_8{static_cast<uint8_t>(input)};
-	rnd::Random<SmallFast16> random_16{static_cast<uint16_t>(input)};
+	auto random_32 = make_seeded<rnd::Random<PCG32>>();
+	auto random_64 = make_seeded<rnd::Random<RomuDuoJr>>();
+	auto random_8 = make_seeded<rnd::Random<SmallFast8>>();
+	auto random_16 = make_seeded<rnd::Random<SmallFast16>>();
 	uint8_t values[]{1, 2, 3, 4};
 	const uint8_t weights[]{0, 2, 0, 6};
 	TinyArray<uint8_t, 4> fixed_values{{1, 2, 3, 4}};

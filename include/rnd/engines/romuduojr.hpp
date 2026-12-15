@@ -14,7 +14,8 @@
   Featured as a top performer in Rhet Butler's "RNG Battle Royale" (2020):
   https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/
 
-  The seed initializer uses mixing derived from Pelle Evensen's public-domain NASAM mixer family:
+  Butler's "Finer init" borrows the first multiplier and the 23/51 XOR-shifts
+  from Pelle Evensen's NASAM mixer. This port uses the same mixing steps.
   https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html
 
   C++ port and modifications by Ulf Benjaminsson, 2025
@@ -47,12 +48,9 @@ public:
 
    explicit constexpr RomuDuoJr(seed_type seed) noexcept
       : x(0x9E6C63D0676A9A99ULL), y(~seed - seed){
-      // Initialize x to a fixed odd constant, y to ~seed – seed.
-      // Then do two rounds of NASAM-style mixing + a rotate‐multiply step on x.  
-      // Rhet Butler empirically tuned this and proved it robust even with low-entropy seeds:
-          // - All 32-bit seeds tested, no output cycles found in first 2^24 outputs
-          // - All 16-bit seeds tested, no output cycles found in first 2^36 outputs
-      // ergo: the initializer reliably avoids short-period or degenerate states, even when under-seeded.
+      // Butler starts with !seed - seed. We retain ~seed - seed for replay
+      // compatibility. It equals -1 - 2*seed modulo 2^64, so seeds differing
+      // only in the top bit produce the same state.
       y *= x;
       y = y ^ (y >> 23) ^ (y >> 51);
       y *= x;

@@ -3,6 +3,7 @@
 # settings. They can be regenerated from source code, so there's no need to version 
 # control them. Including them would bloat the repository and cause merge conflicts.
 build/
+.codex-build/
 [Dd]ebug/
 [Rr]elease/
 x64/

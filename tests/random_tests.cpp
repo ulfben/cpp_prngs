@@ -172,6 +172,7 @@ static_assert(engineStateApiIsConstexpr<SmallFast64>());
 static_assert(engineStateApiIsConstexpr<XorShift32Star8>());
 static_assert(engineStateApiIsConstexpr<Xoshiro256SS>());
 static_assert(engineStateApiIsConstexpr<QuarkBurst64>());
+static_assert(engineStateApiIsConstexpr<Sirius64>());
 
 consteval bool weightedHelpersAreConstexpr(){
     rnd::Random<PCG32> rng{123u};
@@ -198,7 +199,8 @@ using EnginesUnderTest = ::testing::Types<
     SmallFast64,
     XorShift32Star8,
     Xoshiro256SS,
-    QuarkBurst64    
+    QuarkBurst64,
+    Sirius64
 >;
 
 TYPED_TEST_CASE(RandomTypedTest, EnginesUnderTest);
@@ -1019,7 +1021,8 @@ using Engines64Bit = ::testing::Types<
     Konadare192,
     SmallFast64,
     Xoshiro256SS,
-    QuarkBurst64    
+    QuarkBurst64,
+    Sirius64
 >;
 
 template<class Engine>

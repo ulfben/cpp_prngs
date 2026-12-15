@@ -150,6 +150,7 @@
     <ClInclude Include="..\..\include\rnd\engines\pcg32.hpp" />
     <ClInclude Include="..\..\include\rnd\engines\quarkburst64.hpp" />
     <ClInclude Include="..\..\include\rnd\engines\romuduojr.hpp" />
+    <ClInclude Include="..\..\include\rnd\engines\sirius64.hpp" />
     <ClInclude Include="..\..\include\rnd\engines\small_fast8.hpp" />
     <ClInclude Include="..\..\include\rnd\engines\small_fast16.hpp" />
     <ClInclude Include="..\..\include\rnd\engines\small_fast32.hpp" />

@@ -24,6 +24,7 @@
 // - PCG32             // 32-bit output
 // - QuarkBurst64      // 64-bit output
 // - RomuDuoJr         // 64-bit output
+// - Sirius64          // 64-bit output
 // - SmallFast32       // 32-bit output
 // - SmallFast64       // 64-bit output
 // - Xoshiro256SS      // 64-bit output

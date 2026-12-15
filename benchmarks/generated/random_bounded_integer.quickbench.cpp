@@ -566,8 +566,12 @@ return lo;
 }
 using U = detail::unsigned_t<I>;
 const U bound = static_cast<U>(hi) - static_cast<U>(lo);
-return static_cast<I>(static_cast<U>(lo) +
-static_cast<U>(next(bound)));
+const U offset = static_cast<U>(next(bound));
+if constexpr(detail::supported_uint<I>){
+return static_cast<I>(static_cast<U>(lo) + offset);
+}else{
+return reconstruct_signed(lo, hi, offset);
+}
 }
 template <class F = float>
 RND_DETAIL_FLOAT_CONSTEXPR F normalized() noexcept{
@@ -718,6 +722,19 @@ result = static_cast<T>(result | static_cast<T>(chunk << filled));
 filled += take;
 }
 return static_cast<T>(result & low_bits_mask<T>(n));
+}
+template <class I>
+static constexpr I reconstruct_signed(
+I lo, I hi, detail::unsigned_t<I> offset) noexcept{
+using U = detail::unsigned_t<I>;
+if(hi <= I{0} || lo >= I{0}){
+return static_cast<I>(lo + static_cast<I>(offset));
+}
+const U negative_count = static_cast<U>(U{0} - static_cast<U>(lo));
+if(offset < negative_count){
+return static_cast<I>(lo + static_cast<I>(offset));
+}
+return static_cast<I>(offset - negative_count);
 }
 template <class WeightAt>
 constexpr uint64_t total_weight(size_t size, WeightAt& weight_at) noexcept{
@@ -885,15 +902,21 @@ return amount == 0 ? value : static_cast<T>((value >> amount) | (value << (digit
 #endif
 }
 }
+#include <assert.h>
 #include <stdint.h>
 namespace rnd {
 class Konadare192 final{
 using u64 = uint64_t;
 static constexpr u64 INC = 0xBB67AE8584CAA73BULL;
 static constexpr u64 DEFAULT_SEED = 1;
+struct Direct{};
 u64 a_{};
 u64 b_{};
 u64 c_{};
+constexpr Konadare192(u64 a, u64 b, u64 c, Direct) noexcept
+: a_(a), b_(b), c_(c){
+assert((a_ | b_ | c_) != 0 && "Konadare192 all-zero state is invalid");
+}
 static constexpr u64 mix(u64 a, u64 b) noexcept{
 u64 c = b;
 u64 x = a;
@@ -909,6 +932,11 @@ return x;
 public:
 using result_type = uint64_t;
 using seed_type = u64;
+struct state_type{
+u64 a;
+u64 b;
+u64 c;
+};
 constexpr Konadare192() noexcept : Konadare192(DEFAULT_SEED){}
 constexpr explicit Konadare192(seed_type seed_val) noexcept : a_(seed_val), b_(seed_val + 1), c_(seed_val + 2){
 for(int m = 0; m < 2; ++m){
@@ -940,6 +968,12 @@ constexpr void seed(result_type value) noexcept{
 }
 constexpr void seed() noexcept{
 *this = Konadare192{};
+}
+constexpr state_type state() const noexcept{
+return {a_, b_, c_};
+}
+static constexpr Konadare192 from_state(state_type state) noexcept{
+return Konadare192{state.a, state.b, state.c, Direct{}};
 }
 static constexpr result_type (min)() noexcept{
 return result_type{0};
@@ -977,7 +1011,11 @@ return value ^ (value >> 31);
 public:
 using result_type = u64;
 using seed_type = u64;
-using state_type = u64;
+struct state_type{
+u64 a;
+u64 b;
+u64 c;
+};
 constexpr QuarkBurst64() noexcept
 : QuarkBurst64(DEFAULT_SEED){}
 explicit constexpr QuarkBurst64(seed_type seed_value) noexcept{
@@ -986,12 +1024,11 @@ b_ = splitmix64(seed_value);
 c_ = splitmix64(seed_value);
 discard(3);
 }
-static constexpr QuarkBurst64 from_state(
-state_type a,
-state_type b,
-state_type c
-) noexcept{
-return QuarkBurst64{a, b, c, Direct{}};
+constexpr state_type state() const noexcept{
+return {a_, b_, c_};
+}
+static constexpr QuarkBurst64 from_state(state_type state) noexcept{
+return QuarkBurst64{state.a, state.b, state.c, Direct{}};
 }
 constexpr void seed() noexcept{
 *this = QuarkBurst64{};
@@ -1032,17 +1069,20 @@ return !(*this == rhs);
 namespace rnd {
 class RomuDuoJr final{
 using u64 = uint64_t;
-using state_type = u64;
-state_type x;
-state_type y;
+u64 x;
+u64 y;
 struct Direct{};
-constexpr RomuDuoJr(state_type xstate, state_type ystate, Direct) noexcept
+constexpr RomuDuoJr(u64 xstate, u64 ystate, Direct) noexcept
 : x(xstate), y(ystate){
 assert((x | y) != 0 && "RomuDuoJr all-zero state is invalid");
 }
 public:
 using result_type = u64;
 using seed_type = u64;
+struct state_type{
+u64 x;
+u64 y;
+};
 constexpr RomuDuoJr() noexcept : RomuDuoJr(0xFEEDFACEFEEDFACEULL){}
 explicit constexpr RomuDuoJr(seed_type seed) noexcept
 : x(0x9E6C63D0676A9A99ULL), y(~seed - seed){
@@ -1058,11 +1098,14 @@ constexpr void seed() noexcept{
 constexpr void seed(seed_type seed) noexcept{
 *this = RomuDuoJr{seed};
 }
-static constexpr RomuDuoJr from_state(state_type xstate, state_type ystate) noexcept{
-return RomuDuoJr{xstate, ystate, Direct{}};
+constexpr state_type state() const noexcept{
+return {x, y};
+}
+static constexpr RomuDuoJr from_state(state_type state) noexcept{
+return RomuDuoJr{state.x, state.y, Direct{}};
 }
 constexpr result_type next() noexcept{
-const state_type old_x = x;
+const u64 old_x = x;
 x = y * 15241094284759029579ULL;
 y = rnd::detail::rotl(y - old_x, 27);
 return old_x;
@@ -1091,15 +1134,82 @@ return !(*this == rhs);
 }
 #include <stdint.h>
 namespace rnd {
+class Sirius64 final{
+using u64 = uint64_t;
+static constexpr u64 DEFAULT_SEED = 0xFEEDFACECAFEBEEFULL;
+static constexpr u64 INCREMENT = 0x9E3779B97F4A7C15ULL;
+u64 state_;
+public:
+using result_type = u64;
+using seed_type = u64;
+struct state_type{
+u64 state;
+};
+constexpr Sirius64() noexcept : Sirius64(DEFAULT_SEED){}
+explicit constexpr Sirius64(seed_type value) noexcept : state_(value){}
+constexpr state_type state() const noexcept{
+return {state_};
+}
+static constexpr Sirius64 from_state(state_type snapshot) noexcept{
+return Sirius64{snapshot.state};
+}
+constexpr void seed() noexcept{
+seed(DEFAULT_SEED);
+}
+constexpr void seed(seed_type value) noexcept{
+state_ = value;
+}
+constexpr result_type next() noexcept{
+state_ += INCREMENT;
+const u64 product = INCREMENT * (state_ ^ (state_ >> 17));
+const u64 rotated = rnd::detail::rotl(product, 32);
+return INCREMENT * (state_ ^ rotated ^ (rotated >> 17));
+}
+constexpr result_type operator()() noexcept{
+return next();
+}
+constexpr void discard(unsigned long long count) noexcept{
+state_ += INCREMENT * count;
+}
+static constexpr result_type (min)() noexcept{
+return result_type{0};
+}
+static constexpr result_type (max)() noexcept{
+return static_cast<result_type>(~result_type{0});
+}
+constexpr bool operator==(const Sirius64& rhs) const noexcept{
+return state_ == rhs.state_;
+}
+constexpr bool operator!=(const Sirius64& rhs) const noexcept{
+return !(*this == rhs);
+}
+};
+}
+#include <assert.h>
+#include <stdint.h>
+namespace rnd {
 class SmallFast16 final{
 using u16 = uint16_t;
+public:
+using result_type = u16;
+using seed_type = u16;
+struct state_type{
 u16 a;
 u16 b;
 u16 c;
 u16 d;
+};
+private:
+struct Direct{};
+u16 a;
+u16 b;
+u16 c;
+u16 d;
+constexpr SmallFast16(state_type state, Direct) noexcept
+: a(state.a), b(state.b), c(state.c), d(state.d){
+assert((a | b | c | d) != 0 && "SmallFast16 all-zero state is invalid");
+}
 public:
-using result_type = u16;
-using seed_type = u16;
 constexpr SmallFast16() noexcept
 : SmallFast16(0xBADCu){}
 explicit constexpr SmallFast16(seed_type seed) noexcept
@@ -1111,6 +1221,12 @@ constexpr void seed() noexcept{
 }
 constexpr void seed(seed_type value) noexcept{
 *this = SmallFast16{value};
+}
+constexpr state_type state() const noexcept{
+return {a, b, c, d};
+}
+static constexpr SmallFast16 from_state(state_type state) noexcept{
+return SmallFast16{state, Direct{}};
 }
 static constexpr result_type (min)() noexcept{
 return result_type{0};
@@ -1142,17 +1258,31 @@ return !(*this == rhs);
 }
 };
 }
+#include <assert.h>
 #include <stdint.h>
 namespace rnd {
 class SmallFast8 final{
 using u8 = uint8_t;
+public:
+using result_type = u8;
+using seed_type = u8;
+struct state_type{
 u8 a;
 u8 b;
 u8 c;
 u8 d;
+};
+private:
+struct Direct{};
+u8 a;
+u8 b;
+u8 c;
+u8 d;
+constexpr SmallFast8(state_type state, Direct) noexcept
+: a(state.a), b(state.b), c(state.c), d(state.d){
+assert((a | b | c | d) != 0 && "SmallFast8 all-zero state is invalid");
+}
 public:
-using result_type = u8;
-using seed_type = u8;
 constexpr SmallFast8() noexcept
 : SmallFast8(0xDCu){}
 explicit constexpr SmallFast8(seed_type seed) noexcept
@@ -1164,6 +1294,12 @@ constexpr void seed() noexcept{
 }
 constexpr void seed(seed_type value) noexcept{
 *this = SmallFast8{value};
+}
+constexpr state_type state() const noexcept{
+return {a, b, c, d};
+}
+static constexpr SmallFast8 from_state(state_type state) noexcept{
+return SmallFast8{state, Direct{}};
 }
 static constexpr result_type (min)() noexcept{
 return result_type{0};
@@ -1271,6 +1407,7 @@ benchmark::DoNotOptimize(sum);
 state.SetItemsProcessed(state.iterations() * values_per_iteration);
 }
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, QuarkBurst64);
+BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, Sirius64);
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, RomuDuoJr);
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, Konadare192);
 BENCHMARK_TEMPLATE2(BM_RandomNativeWidthBoundedInteger, SmallFast8, std::uint8_t);

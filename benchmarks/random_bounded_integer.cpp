@@ -2,6 +2,7 @@
 #include <rnd/engines/konadare192.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
+#include <rnd/engines/sirius64.hpp>
 #include <rnd/engines/small_fast16.hpp>
 #include <rnd/engines/small_fast8.hpp>
 
@@ -102,6 +103,7 @@ void BM_CstdlibRandModulo(benchmark::State& state){
 }
 
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, QuarkBurst64);
+BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, Sirius64);
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, RomuDuoJr);
 BENCHMARK_TEMPLATE(BM_RandomBoundedInteger, Konadare192);
 BENCHMARK_TEMPLATE2(BM_RandomNativeWidthBoundedInteger, SmallFast8, std::uint8_t);

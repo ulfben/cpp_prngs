@@ -2,6 +2,7 @@
 #include <rnd/engines/konadare192.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
+#include <rnd/engines/sirius64.hpp>
 
 #include <benchmark/benchmark.h>
 #include <cstdint>
@@ -72,6 +73,7 @@ void BM_CstdlibRandScaled(benchmark::State& state){
 }
 
 BENCHMARK_TEMPLATE(BM_RandomBoundedFloat, QuarkBurst64);
+BENCHMARK_TEMPLATE(BM_RandomBoundedFloat, Sirius64);
 BENCHMARK_TEMPLATE(BM_RandomBoundedFloat, RomuDuoJr);
 BENCHMARK_TEMPLATE(BM_RandomBoundedFloat, Konadare192);
 BENCHMARK_TEMPLATE(BM_UniformRealDistribution, std::mt19937_64);
