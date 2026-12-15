@@ -1000,7 +1000,9 @@ TYPED_TEST(RandomTypedTest, ChildAdvancesParent){
 template<class Engine>
 class UnifiedSeedTest : public ::testing::Test{};
 
-using UnifiedSeedEngines = ::testing::Types<SmallFast8, SmallFast16, SmallFast32, XorShift32Star8>;
+using UnifiedSeedEngines = ::testing::Types<
+    SmallFast8, SmallFast16, SmallFast32, SmallFast64, XorShift32Star8, PCG32,
+    RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Xoshiro256SS>;
 TYPED_TEST_SUITE(UnifiedSeedTest, UnifiedSeedEngines);
 
 TYPED_TEST(UnifiedSeedTest, EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
