@@ -28,7 +28,7 @@ class SmallFast16 final{
 
 public:
 	using result_type = u16;
-	using seed_type = u16;
+	using seed_type = uint64_t;
 	struct state_type{
 		u16 a;
 		u16 b;
@@ -49,12 +49,26 @@ public:
 		assert((a | b | c | d) != 0 && "SmallFast16 all-zero state is invalid");
 	}
 
+	static constexpr state_type seed_state(uint64_t v) noexcept{
+		const u16 b = static_cast<u16>(v);
+		const u16 c = static_cast<u16>(b ^ (v >> 16));
+		const u16 d = static_cast<u16>(b ^ (v >> 32));
+		const u16 a = static_cast<u16>(0x5eedu ^ (v >> 48));
+		// Exactly one seed would produce the all-zero state, which never changes.
+		// It shares seed 0's state instead.
+		return {(a | b | c | d) != 0 ? a : u16{0x5eedu}, b, c, d};
+	}
+
 	public:
 	constexpr SmallFast16() noexcept
-		: SmallFast16(0xBADCu){}
+		: SmallFast16(seed_type{0xBADCu}){}
 
+	// SmallFast16 takes a 64-bit seed on every platform. Seeds from 0 to 65535
+	// set up the state exactly as O'Neill's reference does, so you get her
+	// published sequences. Larger seeds spread their remaining bits across the
+	// 64-bit state, so every seed value starts from its own state.
 	explicit constexpr SmallFast16(seed_type seed) noexcept
-		: a(0x5eedu), b(seed), c(seed), d(seed){
+		: SmallFast16(seed_state(seed), Direct{}){
 		discard(20); // Warm up the state
 	}
 

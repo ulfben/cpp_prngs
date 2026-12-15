@@ -997,22 +997,31 @@ TYPED_TEST(RandomTypedTest, ChildAdvancesParent){
     EXPECT_FALSE(parent == original);
 }
 
-TEST(RandomSeedTest, SmallFast32EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
-    using Rng = rnd::Random<SmallFast32>;
-    static_assert(std::is_same_v<SmallFast32::seed_type, std::uint64_t>);
+template<class Engine>
+class UnifiedSeedTest : public ::testing::Test{};
+
+using UnifiedSeedEngines = ::testing::Types<
+    SmallFast8, SmallFast16, SmallFast32, SmallFast64, XorShift32Star8, PCG32,
+    RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Xoshiro256SS>;
+TYPED_TEST_SUITE(UnifiedSeedTest, UnifiedSeedEngines);
+
+TYPED_TEST(UnifiedSeedTest, EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
+    using Engine = TypeParam;
+    using Rng = rnd::Random<Engine>;
+    static_assert(std::is_same_v<typename Engine::seed_type, std::uint64_t>);
 
     const std::uint64_t seeds[] = {
-        0u, 1u, 42u, 0xBADC0FFEu,
+        0u, 1u, 42u, 255u, 256u, 0xFFFFu, 0x10000u, 0xBADC0FFEu,
         std::numeric_limits<std::uint32_t>::max(),
         std::uint64_t{1} << 32, (std::uint64_t{1} << 32) + 42,
         std::uint64_t{1} << 63, std::numeric_limits<std::uint64_t>::max()
     };
     for(const std::uint64_t seed : seeds){
-        const SmallFast32 direct{seed};
+        const Engine direct{seed};
         Rng wrapped{seed};
         Rng reseeded{};
         reseeded.seed(seed);
-        SmallFast32 engine_reseeded{};
+        Engine engine_reseeded{};
         engine_reseeded.seed(seed);
 
         EXPECT_EQ(wrapped.engine(), direct) << seed;
@@ -1020,36 +1029,47 @@ TEST(RandomSeedTest, SmallFast32EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
         EXPECT_EQ(engine_reseeded, direct) << seed;
     }
 
-    // A runtime 32-bit value reaches the engine unchanged through every path.
-    volatile std::uint32_t runtime_narrow = 42u;
-    const std::uint32_t narrow = runtime_narrow;
+    // Runtime values of every width reach the engine unchanged through every path.
+    volatile std::uint8_t runtime_u8 = 42u;
+    volatile std::uint16_t runtime_u16 = 42u;
+    volatile std::uint32_t runtime_u32 = 42u;
+    const Engine expected{std::uint64_t{42}};
+    const std::uint8_t u8 = runtime_u8;
+    const std::uint16_t u16 = runtime_u16;
+    const std::uint32_t u32 = runtime_u32;
+    EXPECT_EQ(Engine{u8}, expected);
+    EXPECT_EQ(Engine{u16}, expected);
+    EXPECT_EQ(Engine{u32}, expected);
+    EXPECT_EQ(Rng{u8}.engine(), expected);
+    EXPECT_EQ(Rng{u32}.engine(), expected);
     Rng narrow_reseeded{};
-    narrow_reseeded.seed(narrow);
-    EXPECT_EQ(SmallFast32{narrow}, SmallFast32{std::uint64_t{42}});
-    EXPECT_EQ(Rng{narrow}.engine(), SmallFast32{std::uint64_t{42}});
-    EXPECT_EQ(narrow_reseeded.engine(), SmallFast32{std::uint64_t{42}});
+    narrow_reseeded.seed(u16);
+    EXPECT_EQ(narrow_reseeded.engine(), expected);
 
     // A wide value must not be truncated to its low half on the way in.
     volatile std::uint64_t runtime_wide = (std::uint64_t{1} << 32) + 42;
     const std::uint64_t wide = runtime_wide;
     Rng wide_reseeded{};
     wide_reseeded.seed(wide);
-    EXPECT_NE(Rng{wide}.engine(), SmallFast32{std::uint64_t{42}});
-    EXPECT_NE(wide_reseeded.engine(), SmallFast32{std::uint64_t{42}});
+    EXPECT_NE(Rng{wide}.engine(), expected);
+    EXPECT_NE(wide_reseeded.engine(), expected);
 }
 
-TEST(RandomSeedTest, SmallFast32ChildConsumesTwoDrawsForOneSeed){
-    using Rng = rnd::Random<SmallFast32>;
+TYPED_TEST(UnifiedSeedTest, ChildConsumesEnoughDrawsForOne64BitSeed){
+    using Engine = TypeParam;
+    using Rng = rnd::Random<Engine>;
+    constexpr unsigned draws = sizeof(std::uint64_t) / sizeof(typename Engine::result_type);
+
     Rng parent{123u};
     Rng expected_parent = parent;
-    const auto expected_seed = expected_parent.bits_as<SmallFast32::seed_type>();
+    const auto expected_seed = expected_parent.template bits_as<typename Engine::seed_type>();
 
-    SmallFast32 counted{std::uint64_t{123}};
-    counted.discard(2);
+    Engine counted{std::uint64_t{123}};
+    counted.discard(draws);
     EXPECT_EQ(expected_parent.engine(), counted);
 
     const Rng child = parent.child();
-    EXPECT_EQ(child.engine(), SmallFast32{expected_seed});
+    EXPECT_EQ(child.engine(), Engine{expected_seed});
     EXPECT_EQ(parent, expected_parent);
     EXPECT_EQ(parent.next(), expected_parent.next());
 }

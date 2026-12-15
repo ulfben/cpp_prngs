@@ -1,4 +1,5 @@
 #pragma once
+#include "../detail/bit_operations.hpp"
 #include <assert.h>
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
@@ -41,20 +42,40 @@ class XorShift32Star8 final{
 	constexpr XorShift32Star8(u32 state, Direct) noexcept : state_(state){
 		assert(state_ != 0 && "XorShift32Star8 all-zero state is invalid");
 	}
+	static constexpr u32 nonzero_or_default(u32 state) noexcept{
+		return state != 0 ? state : DEFAULT_SEED;
+	}
+	// lowbias32 by Chris Wellons: https://nullprogram.com/blog/2018/07/31/
+	// Every input maps to a different output, and only zero maps to zero.
+	static constexpr u32 mix_seed(u32 x) noexcept{
+		x ^= x >> 16;
+		x *= 0x7feb352du;
+		x ^= x >> 15;
+		x *= 0x846ca68bu;
+		x ^= x >> 16;
+		return x;
+	}
 
 public:
 	using result_type = u8;
-	using seed_type = u32;
+	using seed_type = uint64_t;
 	struct state_type{
 		u32 state;
 	};
 
 	constexpr XorShift32Star8() noexcept
-		: XorShift32Star8(DEFAULT_SEED){}
+		: XorShift32Star8(DEFAULT_SEED, Direct{}){}
 
-	// Map seed zero to the default because an all-zero XorShift state cannot advance.
+	// XorShift32Star8 takes a 64-bit seed on every platform, folded to 32 bits
+	// to match its state. The bare xorshift recurrence is linear, so seeds
+	// close together (1, 2, 3, ...) would start with visibly related draws.
+	// We scramble the seed once with a small hash so that nearby seeds start
+	// far apart. Each 32-bit value still gets its own state, apart from one
+	// that shares seed 0's. All nonzero states lie on one cycle of 2^32 - 1
+	// draws, so no seed lands on a short cycle. Seed 0 gives the
+	// default-constructed state.
 	explicit constexpr XorShift32Star8(seed_type seed) noexcept
-		: state_(seed != 0 ? seed : DEFAULT_SEED){}
+		: state_(nonzero_or_default(mix_seed(rnd::detail::fold_seed_to_32(seed)))){}
 
 	constexpr state_type state() const noexcept{
 		return {state_};

@@ -46,11 +46,13 @@ public:
 
    constexpr RomuDuoJr() noexcept : RomuDuoJr(0xFEEDFACEFEEDFACEULL){}
 
+   // Seeding follows Rhet Butler's initializer, which he tested for short
+   // cycles: https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h
+   // Every seed gets its own starting state, except that 0 and UINT64_MAX
+   // share one. The steps below then scramble that start, so nearby seeds
+   // produce unrelated sequences.
    explicit constexpr RomuDuoJr(seed_type seed) noexcept
-      : x(0x9E6C63D0676A9A99ULL), y(~seed - seed){
-      // Butler starts with !seed - seed. We retain ~seed - seed for replay
-      // compatibility. It equals -1 - 2*seed modulo 2^64, so seeds differing
-      // only in the top bit produce the same state.
+      : x(0x9E6C63D0676A9A99ULL), y(static_cast<u64>(seed == 0) - seed){ // Butler's !seed - seed
       y *= x;
       y = y ^ (y >> 23) ^ (y >> 51);
       y *= x;
