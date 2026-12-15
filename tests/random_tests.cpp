@@ -997,6 +997,63 @@ TYPED_TEST(RandomTypedTest, ChildAdvancesParent){
     EXPECT_FALSE(parent == original);
 }
 
+TEST(RandomSeedTest, SmallFast32EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
+    using Rng = rnd::Random<SmallFast32>;
+    static_assert(std::is_same_v<SmallFast32::seed_type, std::uint64_t>);
+
+    const std::uint64_t seeds[] = {
+        0u, 1u, 42u, 0xBADC0FFEu,
+        std::numeric_limits<std::uint32_t>::max(),
+        std::uint64_t{1} << 32, (std::uint64_t{1} << 32) + 42,
+        std::uint64_t{1} << 63, std::numeric_limits<std::uint64_t>::max()
+    };
+    for(const std::uint64_t seed : seeds){
+        const SmallFast32 direct{seed};
+        Rng wrapped{seed};
+        Rng reseeded{};
+        reseeded.seed(seed);
+        SmallFast32 engine_reseeded{};
+        engine_reseeded.seed(seed);
+
+        EXPECT_EQ(wrapped.engine(), direct) << seed;
+        EXPECT_EQ(reseeded.engine(), direct) << seed;
+        EXPECT_EQ(engine_reseeded, direct) << seed;
+    }
+
+    // A runtime 32-bit value reaches the engine unchanged through every path.
+    volatile std::uint32_t runtime_narrow = 42u;
+    const std::uint32_t narrow = runtime_narrow;
+    Rng narrow_reseeded{};
+    narrow_reseeded.seed(narrow);
+    EXPECT_EQ(SmallFast32{narrow}, SmallFast32{std::uint64_t{42}});
+    EXPECT_EQ(Rng{narrow}.engine(), SmallFast32{std::uint64_t{42}});
+    EXPECT_EQ(narrow_reseeded.engine(), SmallFast32{std::uint64_t{42}});
+
+    // A wide value must not be truncated to its low half on the way in.
+    volatile std::uint64_t runtime_wide = (std::uint64_t{1} << 32) + 42;
+    const std::uint64_t wide = runtime_wide;
+    Rng wide_reseeded{};
+    wide_reseeded.seed(wide);
+    EXPECT_NE(Rng{wide}.engine(), SmallFast32{std::uint64_t{42}});
+    EXPECT_NE(wide_reseeded.engine(), SmallFast32{std::uint64_t{42}});
+}
+
+TEST(RandomSeedTest, SmallFast32ChildConsumesTwoDrawsForOneSeed){
+    using Rng = rnd::Random<SmallFast32>;
+    Rng parent{123u};
+    Rng expected_parent = parent;
+    const auto expected_seed = expected_parent.bits_as<SmallFast32::seed_type>();
+
+    SmallFast32 counted{std::uint64_t{123}};
+    counted.discard(2);
+    EXPECT_EQ(expected_parent.engine(), counted);
+
+    const Rng child = parent.child();
+    EXPECT_EQ(child.engine(), SmallFast32{expected_seed});
+    EXPECT_EQ(parent, expected_parent);
+    EXPECT_EQ(parent.next(), expected_parent.next());
+}
+
 TEST(EngineSpecificRandomTest, PCG32SplitRemainsAnEngineSpecificOperation){
     PCG32 a{123u};
     PCG32 b{123u};

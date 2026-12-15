@@ -52,6 +52,10 @@ if(CPP_PRNGS_BUILD_TESTS)
 	add_executable(cpp_prngs_tests tests/random_tests.cpp)
 	target_link_libraries(cpp_prngs_tests PRIVATE cpp_prngs::cpp_prngs GTest::gtest)
 	target_compile_features(cpp_prngs_tests PRIVATE cxx_std_23)
+	if(MSVC)
+		# The typed-test matrix exceeds the default COFF section limit.
+		target_compile_options(cpp_prngs_tests PRIVATE /bigobj)
+	endif()
 
 	include(GoogleTest)
 	gtest_discover_tests(cpp_prngs_tests)

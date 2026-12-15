@@ -161,6 +161,60 @@ namespace rnd::detail::validation {
 		"SmallFast32 output does not match Bob Jenkins' reference implementation"
 	);
 
+	// SmallFast32 seed-to-state mapping. These checks are separate from the
+	// transition checks above: they pin how a numeric seed becomes raw state.
+	// Seeds up to UINT32_MAX use Jenkins' {0xf1ea5eed, s, s, s}; wider seeds
+	// use {0xf1ea5eed, lo, hi, lo ^ hi}. Both then discard 20 draws.
+	constexpr jsf32_state jsf32_expected_seed_state(uint64_t seed) noexcept{
+		const auto lo = static_cast<uint32_t>(seed);
+		const auto hi = static_cast<uint32_t>(seed >> 32);
+		jsf32_state state{0xf1ea5eedu, lo, hi != 0 ? hi : lo, lo ^ hi};
+		for(unsigned i = 0; i < 20; ++i) jsf32_next(state);
+		return state;
+	}
+
+	constexpr bool small_fast32_state_is(const SmallFast32& rng, jsf32_state expected) noexcept{
+		const auto s = rng.state();
+		return s.a == expected.a && s.b == expected.b && s.c == expected.c && s.d == expected.d;
+	}
+
+	constexpr bool small_fast32_seed_maps_to_reference(uint64_t seed) noexcept{
+		SmallFast32 reseeded{};
+		reseeded.seed(seed);
+		return small_fast32_state_is(SmallFast32{seed}, jsf32_expected_seed_state(seed))
+			&& reseeded == SmallFast32{seed};
+	}
+
+	static_assert(small_fast32_seed_maps_to_reference(0));
+	static_assert(small_fast32_seed_maps_to_reference(1));
+	static_assert(small_fast32_seed_maps_to_reference(42));
+	static_assert(small_fast32_seed_maps_to_reference(UINT32_MAX));
+	static_assert(small_fast32_seed_maps_to_reference(uint64_t{1} << 32));
+	static_assert(small_fast32_seed_maps_to_reference((uint64_t{1} << 32) + 42));
+	static_assert(small_fast32_seed_maps_to_reference(uint64_t{1} << 63));
+	static_assert(small_fast32_seed_maps_to_reference(UINT64_MAX));
+
+	// Equal numeric seeds give equal state regardless of the caller's width.
+	static_assert(SmallFast32{uint8_t{42}} == SmallFast32{uint64_t{42}});
+	static_assert(SmallFast32{uint16_t{42}} == SmallFast32{uint64_t{42}});
+	static_assert(SmallFast32{uint32_t{42}} == SmallFast32{uint64_t{42}});
+	static_assert(SmallFast32{uint32_t{UINT32_MAX}} == SmallFast32{uint64_t{UINT32_MAX}});
+	static_assert(SmallFast32{} == SmallFast32{uint32_t{0xBADC0FFEu}});
+
+	// Seeds that share a low half stay distinct, including across the 32-bit boundary.
+	static_assert(SmallFast32{uint64_t{42}} != SmallFast32{(uint64_t{1} << 32) + 42});
+	static_assert(SmallFast32{uint64_t{0}} != SmallFast32{uint64_t{1} << 32});
+	static_assert(SmallFast32{uint64_t{1} << 63} != SmallFast32{uint64_t{1} << 62});
+	// hi == lo is the one wide case where c equals the narrow mapping; d differs.
+	static_assert(SmallFast32{uint64_t{42}} != SmallFast32{(uint64_t{42} << 32) | 42});
+
+	// Pinned wide-seed sequence. A change here changes users' replayed sequences.
+	constexpr fixed_array<uint32_t, 6> small_fast32_wide_seed_outputs{{
+		0x87887920, 0xDBDF2B93, 0x76482E39,
+		0x4D60BD6C, 0x0DA7634E, 0x0A2DB68D
+	}};
+	static_assert(arrays_equal(prng_outputs(SmallFast32{(uint64_t{1} << 32) + 42}), small_fast32_wide_seed_outputs));
+
 	// First outputs from Melissa O'Neill's jsf8 reference implementation
 	// after seeding with 123 and performing its 20 warm-up rounds.
 	// https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814
