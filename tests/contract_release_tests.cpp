@@ -19,6 +19,7 @@ TEST(ReleaseContractDeathTest, BrokenPreconditionsAbortWithoutAsserts){
 	const std::uint8_t zero_weights[]{0, 0};
 
 	EXPECT_DEATH((void) rng.next(0u), "");
+	EXPECT_DEATH((void) rng.next(-1), "");
 	EXPECT_DEATH((void) rng.bits(0), "");
 	EXPECT_DEATH((void) rng.between(5, 4), "");
 	EXPECT_DEATH((void) rng.element(empty), ""); // would read past the end without the check
