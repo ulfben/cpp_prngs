@@ -427,6 +427,37 @@ TYPED_TEST(RandomTypedTest, BetweenFloatingPointProducesExclusiveRange){
     }
 }
 
+// lo + (hi - lo) * u rounds up to hi for about half of all u when hi is the
+// next representable value after lo. Those draws must not return hi.
+template <class F, class Rng>
+void expectAdjacentFloatRangeExcludesHi(Rng& rng, F lo){
+    const F hi = std::nextafter(lo, std::numeric_limits<F>::infinity());
+    for(int i = 0; i < 512; ++i){
+        EXPECT_EQ(rng.between(lo, hi), lo);
+    }
+}
+
+TYPED_TEST(RandomTypedTest, BetweenFloatingPointNeverReturnsHiForAdjacentBounds){
+    expectAdjacentFloatRangeExcludesHi(this->rng, 1.0f);
+    expectAdjacentFloatRangeExcludesHi(this->rng, -3.5f);
+    expectAdjacentFloatRangeExcludesHi(this->rng, 1.0e6f);
+    expectAdjacentFloatRangeExcludesHi(this->rng, 1.0);
+    expectAdjacentFloatRangeExcludesHi(this->rng, -1.0e12);
+}
+
+TYPED_TEST(RandomTypedTest, BetweenFloatingPointNeverReturnsHiForNarrowRanges){
+    const float lo = 100.0f;
+    float hi = lo;
+    for(int step = 0; step < 4; ++step){
+        hi = std::nextafter(hi, std::numeric_limits<float>::infinity());
+    }
+    for(int i = 0; i < 2048; ++i){
+        const float v = this->rng.between(lo, hi);
+        EXPECT_GE(v, lo);
+        EXPECT_LT(v, hi);
+    }
+}
+
 // -----------------------------------------------------------------------------
 // normalized<F>() in [0, 1), signed_norm<F>() in [-1, 1)
 // -----------------------------------------------------------------------------
@@ -1068,6 +1099,7 @@ TEST(ContractBoundaryTest, DocumentedEdgeCasesAreValid){
     EXPECT_EQ(rng.between(std::int64_t{-3}, std::int64_t{-3}), -3);
     EXPECT_EQ(rng, before);
     EXPECT_EQ(rng.between(2.5f, 2.5f), 2.5f);
+    EXPECT_EQ(rng.between(-1.0, -1.0), -1.0);
 
     // Out-of-range probabilities saturate.
     for(int i = 0; i < 256; ++i){

@@ -3,7 +3,7 @@
 
 [![Build and test](https://github.com/ulfben/cpp_prngs/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/ulfben/cpp_prngs/actions/workflows/build-and-test.yml)
 
-Small, fast, portable pseudorandom number generators for C++17 and later, with one convenient API designed for game development.
+Small, fast, header-only pseudorandom number generators for C++17 and later, with one convenient API designed for game development.
 
 ```cpp
 #include <rnd/engines/romuduojr.hpp>
@@ -23,7 +23,7 @@ If you want a random-number generator that is:
 * compact (**4–32 bytes of state**) and [fast](https://github.com/ulfben/cpp_prngs#performance-benchmarks)
 * deterministic across platforms[^determinism]
 * [easy to seed](https://github.com/ulfben/cpp_prngs#seeding)
-* [feature-rich](https://github.com/ulfben/cpp_prngs#random-api), with integers, floats, coin flips, weighted draws, random element selection, Gaussian samples, raw bits
+* [feature-rich](https://github.com/ulfben/cpp_prngs#random-api), with integers, floats, coin flips, weighted draws, random element selection, approximate normal samples, raw bits
 * usable at compile time with `constexpr`
 * [compatible](https://en.cppreference.com/w/cpp/named_req/UniformRandomBitGenerator) with STL algorithms and distributions such as `std::shuffle`, `std::sample`, and `std::*_distribution`
 
@@ -42,21 +42,9 @@ If you want a random-number generator that is:
 
 ## Getting Started
 
-cpp_prngs is header-only. Copy the complete `include/` directory into your project, add it to your compiler's include path, and include [`<rnd/random.hpp>`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/random.hpp). The same C++17 implementation is used on desktop and classic AVR-based Arduino targets; a private compatibility layer selects standard-library facilities or small fallbacks according to what the toolchain provides.
+cpp_prngs is header-only. Copy the complete `include/` directory into your project, add it to your compiler's include path, and include your chosen engine alongside [`<rnd/random.hpp>`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/random.hpp), as shown in the example above. For CMake integration, see [Building and testing](#building-and-testing).
 
-### Desktop and full standard-library targets
-
-Choose an engine and wrap it in `Random<E>`:
-
-```cpp
-#include <rnd/engines/romuduojr.hpp> // The engine; choose another from include/rnd/engines if you prefer.
-#include <rnd/random.hpp>            // The portable C++17 Random<E> frontend.
-
-rnd::Random<rnd::RomuDuoJr> rng{1234}; // A generator with a fixed seed.
-int damage = rng.between(10, 20); // Random integer in [10, 20).
-```
-
-Use `Random<E>` to access [convenient utilities](https://github.com/ulfben/cpp_prngs#random-api) while keeping the engine easy to replace.
+The same C++17 implementation is used on desktop and classic AVR-based Arduino targets; a private compatibility layer selects standard-library facilities or small fallbacks according to what the toolchain provides.
 
 ### Arduino AVR
 
@@ -336,7 +324,7 @@ Lemire's runtime algorithm is **nearly divisionless**: it first checks whether r
 
 The weighted helpers let you pick items with different chances of being selected. Weights should be non-negative fixed-width unsigned integers, such as `{70u, 25u, 5u}`. A weight of 0 means the item will never be selected. At least one weight must be greater than zero, and the checked sum of all weights must fit in `uint64_t`; narrow engines gather enough bits only when the total requires a wider reduction width.
 
-A projection can be a lambda, a pointer to a member function, or a pointer to a data member. It must be `noexcept` and return a fixed-width unsigned integer. Each weighted pick reads every weight twice: once to add up the total, then again to find the chosen item. So a projection must return the same weight for an element both times within one call. A projection that computes its weight from changing state (a counter, a timer, another generator) breaks that rule: the pick can then be wrong, and if the second pass finds no item the program stops.
+A projection can be a lambda, a pointer to a member function, or a pointer to a data member. It must be `noexcept` and return a fixed-width unsigned integer. Each weighted pick makes two passes: one to add up the total, and another that reads weights until it finds the chosen item. So a projection must return the same weight for an element every time it is read within one call. A projection that computes its weight from changing state (a counter, a timer, another generator) breaks that rule: the pick can then be wrong, and if the second pass finds no item the program stops.
 
 ### Invalid input
 
