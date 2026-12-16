@@ -1218,8 +1218,8 @@ TYPED_TEST_CASE(ConstexprValidationTest, Engines64Bit);
 
 // 2. The Consteval Generator
 //    This function MUST run at compile time. It forces the compiler
-//    to use the soft C++ implementation of mul_shift_u64, bypassing
-//    any runtime intrinsics like _umul128.
+//    to use the portable constexpr wide multiplication, bypassing any
+//    runtime intrinsics.
 template <typename Engine>
 consteval auto generate_reference_samples(){
     using result_type = typename Engine::result_type;    

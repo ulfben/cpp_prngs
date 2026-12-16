@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "includes/**"
+      - "include/**"
       - "benchmarks/*.cpp"
       - "benchmarks/generate-quickbench.ps1"
       - ".github/workflows/generate-quickbench.yml"
