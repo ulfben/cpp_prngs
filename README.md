@@ -30,7 +30,7 @@ So, if you want a random-number generator that is:
 
 …go ahead and copy the complete `include/` directory into your project, and go forth and prosper. Let me know if you find bugs or add any cool new features!
 
-[Try it on Compiler Explorer!](https://compiler-explorer.com/z/PrjqfrP5z)
+[Try it on Compiler Explorer!](https://compiler-explorer.com/z/v65Wd594M)
 
 [^determinism]: Integer operations produce identical results across
     platforms supporting the required fixed-width integer types.
@@ -111,7 +111,7 @@ const LootDrop& drop = rng.weighted_element(loot_table, &LootDrop::weight);
 Weights should be non-negative whole numbers. A weight of 0 means the item will never be selected. At least one weight must be greater than zero.
 
 
-[Try it on Compiler Explorer!](https://compiler-explorer.com/z/PrjqfrP5z)
+[Try it on Compiler Explorer!](https://compiler-explorer.com/z/v65Wd594M)
 
 ---
 

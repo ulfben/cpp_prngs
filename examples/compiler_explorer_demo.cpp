@@ -1,10 +1,15 @@
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/concepts.hpp>
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/bit_operations.hpp> // shared C++17/20 bit-operation helpers used by the engines
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/compat.hpp> // portable standard-library compatibility helpers used by Random
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/portable_wide_multiply.hpp> // implementation used by random.hpp
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/engines/pcg32.hpp> //pcg32 engine
+// Compiler Explorer downloads only the URLs listed here. The library's own
+// relative includes then find these copies, so list every header it needs.
+// Paste this file into https://godbolt.org and compile with: -std=c++23 -O2 -Wall -Wextra
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/concepts.hpp> // RandomBitEngine concept (C++20)
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/bit_operations.hpp> // bit helpers used by the engines
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/compat.hpp> // portable standard-library helpers used by Random
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/contract.hpp> // stops the program on invalid input
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/detail/portable_wide_multiply.hpp> // 64x64 -> 128-bit multiply for bounded draws
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/engines/pcg32.hpp> // PCG32 engine
 #include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/engines/romuduojr.hpp> // RomuDuoJr engine
-#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/random.hpp> // the Random interface, which wraps any engine to provide a rich set of random generation features
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/random.hpp> // Random<E>: bounded numbers, floats, coin flips, weighted picks and more
+#include <https://raw.githubusercontent.com/ulfben/cpp_prngs/refs/heads/main/include/rnd/seeding.hpp> // seed::from_text: turn a name or phrase into a seed
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -42,7 +47,7 @@
 //
 // The library operations are constexpr where their inputs permit constant evaluation.
 //
-// Demo is available on Compiler Explorer: https://compiler-explorer.com/z/PrjqfrP5z
+// Demo is available on Compiler Explorer: https://compiler-explorer.com/z/v65Wd594M
 // Benchmarks: https://github.com/ulfben/cpp_prngs#performance-benchmarks
 
 int main(){
@@ -56,6 +61,7 @@ int main(){
    std::vector<int> vec{1,2,3,4,5,6,7,8,9,10};
    
    RNG random{}; // Deterministic engine-specific default seed.
+   RNG level{seed::from_text("level 1")}; // The same text always gives the same sequence.
    
    std::println("Random<E>:");
    std::println("  next() [{}, {}]: {}", RNG::min(), RNG::max(), random.next());        // raw engine output: [min, max] inclusive. Same as 'random()'
@@ -75,6 +81,8 @@ int main(){
    std::println("  bits<uint64_t>(7): {:07b}b\n", random.bits<std::uint64_t>(7));       // runtime: 7 random bits in low bits
 
    std::println("  normal_approx(0.0, 1.0) sample: {}\n", random.normal_approx(0.0f, 1.0f));
+
+   std::println("  seeded from \"level 1\": between [1, 7): {}\n", level.between(1, 7));
 
    std::println("  element(str): {}", random.element(str));                             // random element from a contiguous collection
    std::size_t i = random.index(str);                                                   // random index in [0, size)
