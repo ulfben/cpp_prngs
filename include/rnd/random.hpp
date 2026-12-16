@@ -19,7 +19,7 @@
 // them; otherwise it supplies the minimal equivalents needed by Random.
 //
 // Source: https://github.com/ulfben/cpp_prngs/
-// Demo is available on Compiler Explorer: https://compiler-explorer.com/z/PrjqfrP5z
+// Demo is available on Compiler Explorer: https://compiler-explorer.com/z/v65Wd594M
 // Benchmarks: https://github.com/ulfben/cpp_prngs/#performance-benchmarks
 
 #include "concepts.hpp" // RandomBitEngine in C++20; empty in C++17
