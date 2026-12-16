@@ -278,8 +278,8 @@ The state fields are:
 
 | Method | Description |
 |--------|-------------|
-| `next(U bound)` / `operator()(U bound)` | For a fixed-width unsigned `U`, returns an unbiased `U` in `[0, bound)`; reduction uses the smallest supported width that is at least the engine width and can represent `bound` |
-| `next<N, T>()` | Returns an integer in `[0, N)` with a compile-time bound and optional result type `T`; the reduction uses `T`'s unsigned width and is optimized for power-of-two bounds[^1] |
+| `next(U bound)` / `operator()(U bound)` | For a fixed-width unsigned `U`, returns an unbiased `U` in `[0, bound)`; small bounds on 32- and 64-bit engines use only the top bits of one draw, which keeps them cheap on small CPUs |
+| `next<N, T>()` | Returns an integer in `[0, N)` with a compile-time bound and optional result type `T`; returns the same values as `next(N)` and is optimized for power-of-two bounds[^1] |
 | `between(I lo, I hi)` | Returns an integer in `[lo, hi)` using the unsigned width of `I`; `between(x, x)` returns `x` |
 
 ### Unbiased bounded integers
