@@ -27,7 +27,7 @@
 namespace rnd {
 
 class PCG32 final{
-	struct Direct{}; //tag for from_state()
+	struct Direct final{}; //tag for from_state()
 	using u64 = uint64_t;
 	using u32 = uint32_t; //Important! We must guarantee exactly 32 bits. uint_fast32_t is often 64-bit on modern 64-bit UNIX systems which would break this implementation
 	static constexpr u64 DEFAULT_SEED = 0x853c49e6748fea9bULL;
@@ -45,7 +45,7 @@ class PCG32 final{
 public:
 	using result_type = u32;
 	using seed_type = u64;
-	struct state_type{
+	struct state_type final{
 		u64 state;
 		u64 inc;
 	};

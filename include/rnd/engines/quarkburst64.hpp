@@ -34,7 +34,7 @@ class QuarkBurst64 final{
     u64 b_{};
     u64 c_{};
 
-    struct Direct{};
+    struct Direct final{};
 
     constexpr QuarkBurst64(u64 a, u64 b, u64 c, Direct) noexcept
         : a_(a), b_(b), c_(c){}
@@ -50,7 +50,7 @@ class QuarkBurst64 final{
 public:
     using result_type = u64;
     using seed_type = u64;
-    struct state_type{
+    struct state_type final{
         u64 a;
         u64 b;
         u64 c;

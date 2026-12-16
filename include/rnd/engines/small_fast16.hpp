@@ -29,7 +29,7 @@ class SmallFast16 final{
 public:
 	using result_type = u16;
 	using seed_type = uint64_t;
-	struct state_type{
+	struct state_type final{
 		u16 a;
 		u16 b;
 		u16 c;
@@ -37,7 +37,7 @@ public:
 	};
 
 	private:
-	struct Direct{};
+	struct Direct final{};
 
 	u16 a;
 	u16 b;
