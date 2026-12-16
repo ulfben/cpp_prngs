@@ -40,8 +40,16 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
 
   arduino-avr:
-    name: Arduino AVR (ATmega32U4)
+    name: Arduino AVR (${{ matrix.board.mcu }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board:
+          - fqbn: arduino:avr:leonardo
+            mcu: ATmega32U4
+          - fqbn: arduino:avr:uno
+            mcu: ATmega328P
 
     steps:
       - name: Check out repository
@@ -60,17 +68,17 @@ jobs:
       - name: Compile engine validation sketch (constexpr floats)
         run: >-
           arduino-cli compile
-          --fqbn arduino:avr:leonardo
+          --fqbn ${{ matrix.board.fqbn }}
           --warnings all
-          --build-path build/arduino-avr-constexpr
+          --build-path build/arduino-avr-${{ matrix.board.mcu }}-constexpr
           --build-property "compiler.cpp.extra_flags=-std=gnu++17 -I${{ github.workspace }}/tests -I${{ github.workspace }}/include"
           tests/arduino/engine_validation
 
       - name: Compile engine validation sketch (fast floats)
         run: >-
           arduino-cli compile
-          --fqbn arduino:avr:leonardo
+          --fqbn ${{ matrix.board.fqbn }}
           --warnings all
-          --build-path build/arduino-avr-fast-float
+          --build-path build/arduino-avr-${{ matrix.board.mcu }}-fast-float
           --build-property "compiler.cpp.extra_flags=-std=gnu++17 -DRND_FAST_FLOAT -I${{ github.workspace }}/tests -I${{ github.workspace }}/include"
           tests/arduino/engine_validation
