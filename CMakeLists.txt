@@ -99,6 +99,17 @@ if(CPP_PRNGS_BUILD_TESTS)
 		CXX_STANDARD_REQUIRED ON
 		CXX_EXTENSIONS OFF)
 
+	# Every C++ example in README.md must compile as C++17.
+	include(cmake/ReadmeSnippets.cmake)
+	cpp_prngs_write_readme_snippets("${CMAKE_CURRENT_SOURCE_DIR}/README.md"
+		"${CMAKE_CURRENT_BINARY_DIR}/readme_snippets" cpp_prngs_readme_snippet_sources)
+	add_library(cpp_prngs_readme_snippets OBJECT ${cpp_prngs_readme_snippet_sources})
+	target_link_libraries(cpp_prngs_readme_snippets PRIVATE cpp_prngs::cpp_prngs)
+	set_target_properties(cpp_prngs_readme_snippets PROPERTIES
+		CXX_STANDARD 17
+		CXX_STANDARD_REQUIRED ON
+		CXX_EXTENSIONS OFF)
+
 	add_executable(cpp_prngs_consumer_cxx17_test tests/consumer_cxx17_test.cpp)
 	target_link_libraries(cpp_prngs_consumer_cxx17_test PRIVATE cpp_prngs::cpp_prngs)
 	target_compile_features(cpp_prngs_consumer_cxx17_test PRIVATE cxx_std_17)
