@@ -19,10 +19,10 @@
 
 namespace rnd {
 
-class Xoshiro256SS{
+class Xoshiro256SS final{
 	using u64 = uint64_t;
 	u64 s[4]{};
-	struct Direct{};
+	struct Direct final{};
 
 	static constexpr u64 splitmix64(u64& x) noexcept{
 		x += 0x9E3779B97F4A7C15ULL; // golden ratio increment
@@ -41,7 +41,7 @@ class Xoshiro256SS{
 public:
 	using result_type = u64;
 	using seed_type = u64;
-	struct state_type{
+	struct state_type final{
 		u64 s0;
 		u64 s1;
 		u64 s2;

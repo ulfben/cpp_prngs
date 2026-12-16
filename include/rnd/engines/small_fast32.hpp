@@ -21,7 +21,7 @@ class SmallFast32 final{
 public:
 	using result_type = u32;
 	using seed_type = u64;
-	struct state_type{
+	struct state_type final{
 		u32 a;
 		u32 b;
 		u32 c;
@@ -29,7 +29,7 @@ public:
 	};
 
 	private:
-	struct Direct{};
+	struct Direct final{};
 
 	u32 a;
 	u32 b;

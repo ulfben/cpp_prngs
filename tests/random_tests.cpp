@@ -208,11 +208,18 @@ using EnginesUnderTest = ::testing::Types<
     Sirius64
 >;
 
-TYPED_TEST_CASE(RandomTypedTest, EnginesUnderTest);
+TYPED_TEST_SUITE(RandomTypedTest, EnginesUnderTest);
 
 // -----------------------------------------------------------------------------
 // Basic properties of next()
 // -----------------------------------------------------------------------------
+TYPED_TEST(RandomTypedTest, EnginesAndTheirStateTypesAreFinal){
+    using Engine = TypeParam;
+    static_assert(std::is_final_v<Engine>);
+    static_assert(std::is_final_v<typename Engine::state_type>);
+    static_assert(std::is_final_v<Random<Engine>>);
+}
+
 TYPED_TEST(RandomTypedTest, DefaultConstructedEnginesAreDeterministic){
     using Engine = TypeParam;
     using Rng = typename RandomTypedTest<Engine>::Rng;
@@ -1271,7 +1278,7 @@ public:
     static constexpr size_t SAMPLE_SIZE = 500;
 };
 
-TYPED_TEST_CASE(ConstexprValidationTest, Engines64Bit);
+TYPED_TEST_SUITE(ConstexprValidationTest, Engines64Bit);
 
 // 2. The Consteval Generator
 //    This function MUST run at compile time. It forces the compiler

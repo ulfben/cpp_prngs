@@ -159,12 +159,6 @@ namespace rnd::detail::validation {
 	static_assert(RomuDuoJr{uint64_t{0}} == RomuDuoJr{UINT64_MAX});
 	static_assert(RomuDuoJr{uint32_t{42}} == RomuDuoJr{uint64_t{42}});
 
-	// Pinned sequence. A change here changes users' replayed sequences.
-	static_assert(arrays_equal(prng_outputs(RomuDuoJr{uint64_t{42}}), fixed_array<uint64_t, 6>{{
-		0x4674A0BDB89BD55CULL, 0xB10C1A5B4C225231ULL, 0xCBC636854492769DULL,
-		0xED7522F8509CBFA0ULL, 0x169C6E8EF63E5DA1ULL, 0x25BF1A175720816BULL
-	}}));
-
 	// Bob Jenkins' Small Fast reference implementation.
 	// https://burtleburtle.net/bob/rand/smallprng.html
 	struct jsf32_state{

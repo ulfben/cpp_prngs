@@ -38,7 +38,7 @@ class Konadare192 final{
 	using u64 = uint64_t;
 	static constexpr u64 INC = 0xBB67AE8584CAA73BULL;
 	static constexpr u64 DEFAULT_SEED = 1;
-	struct Direct{};
+	struct Direct final{};
 	u64 a_{};
 	u64 b_{};
 	u64 c_{};
@@ -64,7 +64,7 @@ class Konadare192 final{
 public:
 	using result_type = uint64_t;
 	using seed_type = u64;
-	struct state_type{
+	struct state_type final{
 		u64 a;
 		u64 b;
 		u64 c;

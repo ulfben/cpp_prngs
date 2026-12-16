@@ -52,7 +52,7 @@ class Sirius64 final{
 public:
 	using result_type = u64;
 	using seed_type = u64;
-	struct state_type{
+	struct state_type final{
 		u64 state;
 	};
 

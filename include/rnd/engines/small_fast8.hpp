@@ -32,7 +32,7 @@ class SmallFast8 final{
 public:
 	using result_type = u8;
 	using seed_type = uint64_t;
-	struct state_type{
+	struct state_type final{
 		u8 a;
 		u8 b;
 		u8 c;
@@ -40,7 +40,7 @@ public:
 	};
 
 	private:
-	struct Direct{};
+	struct Direct final{};
 
 	u8 a;
 	u8 b;

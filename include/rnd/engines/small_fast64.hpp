@@ -15,13 +15,13 @@
 
 namespace rnd {
 
-class SmallFast64{
+class SmallFast64 final{
    using u64 = uint64_t;
 
 public:
    using result_type = u64;
    using seed_type = u64;
-   struct state_type{
+   struct state_type final{
       u64 a;
       u64 b;
       u64 c;
@@ -29,7 +29,7 @@ public:
    };
 
 private:
-   struct Direct{};
+   struct Direct final{};
 
    u64 a;
    u64 b;

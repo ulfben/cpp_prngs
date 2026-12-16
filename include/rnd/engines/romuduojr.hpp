@@ -30,7 +30,7 @@ class RomuDuoJr final{
    u64 x;
    u64 y;
 
-   struct Direct{}; //tag for from_state()
+   struct Direct final{}; //tag for from_state()
    //private constructor to allow factory function from_state() to bypass the seeding routines.
    constexpr RomuDuoJr(u64 xstate, u64 ystate, Direct) noexcept
       : x(xstate), y(ystate){
@@ -39,7 +39,7 @@ class RomuDuoJr final{
 public:
    using result_type = u64;
    using seed_type = u64;   
-   struct state_type{
+   struct state_type final{
       u64 x;
       u64 y;
    };
