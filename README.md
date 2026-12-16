@@ -121,7 +121,7 @@ For a deep, game-focused comparison of 47 PRNGs across nine platforms, see Rhet 
 
 ## [Engines](https://github.com/ulfben/cpp_prngs/tree/main/include/rnd/engines)
 
-If you're unsure which engine to choose, start with `RomuDuoJr` on desktop or `SmallFast16` on AVR. 
+If you're unsure which engine to choose, start with `RomuDuoJr` on desktop or `SmallFast16` on AVR. For what seed, state, period and test results mean, and what is known about each engine, see [Engine quality](docs/engine-quality.md).
 
 ### General-purpose engines
 
