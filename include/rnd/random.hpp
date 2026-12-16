@@ -22,11 +22,7 @@
 // Demo is available on Compiler Explorer: https://compiler-explorer.com/z/PrjqfrP5z
 // Benchmarks: https://github.com/ulfben/cpp_prngs/#performance-benchmarks
 
-// Keep the C++20 RandomBitEngine concept available on toolchains that support it,
-// without making the C++17-compatible Random implementation depend on concepts.
-#if defined(__cpp_concepts) && __cpp_concepts >= 201907L
-#include "concepts.hpp"
-#endif
+#include "concepts.hpp" // RandomBitEngine in C++20; empty in C++17
 
 namespace rnd {
 
@@ -433,7 +429,7 @@ namespace rnd {
 		// Select from objects by projecting each object to its weight. A projection
 		// may be a lambda, a pointer to a member function, or a pointer to a data
 		// member. It must be noexcept and return a supported unsigned weight type.
-		// See README.md and demo.cpp for examples
+		// See README.md and examples/compiler_explorer_demo.cpp for examples
 		template <class T, class Projection,
 			detail::enable_if_t<detail::valid_projection<T, Projection, result_type>::value, int> = 0>
 		[[nodiscard]] constexpr T* weighted_iterator(

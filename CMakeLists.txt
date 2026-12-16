@@ -44,6 +44,26 @@ if(CPP_PRNGS_BUILD_TESTS)
 	target_compile_definitions(cpp_prngs_random_cxx17_fast_float_tests PRIVATE RND_FAST_FLOAT)
 	add_test(NAME RandomCxx17FastFloatCompatibility COMMAND cpp_prngs_random_cxx17_fast_float_tests)
 
+	# Every public header must compile on its own in strict C++17. Each generated
+	# source includes exactly one header, so a missing include or a newer language
+	# feature fails the build.
+	file(GLOB_RECURSE cpp_prngs_public_headers CONFIGURE_DEPENDS
+		RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/include"
+		"${CMAKE_CURRENT_SOURCE_DIR}/include/rnd/*.hpp")
+	set(cpp_prngs_header_check_sources)
+	foreach(header IN LISTS cpp_prngs_public_headers)
+		string(MAKE_C_IDENTIFIER "${header}" header_id)
+		set(source "${CMAKE_CURRENT_BINARY_DIR}/header_check/${header_id}.cpp")
+		file(CONFIGURE OUTPUT "${source}" CONTENT "#include <${header}>\n")
+		list(APPEND cpp_prngs_header_check_sources "${source}")
+	endforeach()
+	add_library(cpp_prngs_header_check OBJECT ${cpp_prngs_header_check_sources})
+	target_link_libraries(cpp_prngs_header_check PRIVATE cpp_prngs::cpp_prngs)
+	set_target_properties(cpp_prngs_header_check PROPERTIES
+		CXX_STANDARD 17
+		CXX_STANDARD_REQUIRED ON
+		CXX_EXTENSIONS OFF)
+
 	add_executable(cpp_prngs_consumer_cxx17_test tests/consumer_cxx17_test.cpp)
 	target_link_libraries(cpp_prngs_consumer_cxx17_test PRIVATE cpp_prngs::cpp_prngs)
 	target_compile_features(cpp_prngs_consumer_cxx17_test PRIVATE cxx_std_17)

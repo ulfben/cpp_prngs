@@ -1,4 +1,8 @@
 #pragma once
+// The RandomBitEngine concept needs C++20. In C++17 this header is empty, so it
+// is always safe to include; Random<E> checks the same engine requirements with
+// static_assert instead.
+#if defined(__cpp_concepts) && __cpp_concepts >= 201907L
 #include <concepts>
 #include <limits>
 #include <random>      // std::uniform_random_bit_generator
@@ -60,3 +64,4 @@ std::numeric_limits<typename E::seed_type>::is_integer &&
     };
 
 } // namespace rnd
+#endif // __cpp_concepts
