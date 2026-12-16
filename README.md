@@ -359,9 +359,9 @@ Methods are templates or inline functions, so unused features do not add code to
 
 The [benchmark suite](benchmarks/) runs in [Compiler Explorer](https://godbolt.org/)'s benchmark pane (GCC 16.2, `-std=c++23 -O2`) and compares the fastest engines with the C and C++ standard-library alternatives in three workloads:
 
-- [Raw engine throughput](https://godbolt.org/z/MKfz1r1d1) using `next()`.
-- [Bounded integer generation](https://godbolt.org/z/b76aa87q5) using `Random<E>::next(bound)`.
-- [Bounded floating-point generation](https://godbolt.org/z/vqj89PanE) using `Random<E>::between(lo, hi)`.
+- [Raw engine throughput](https://godbolt.org/z/Trv3efhb6) using `next()`.
+- [Bounded integer generation](https://godbolt.org/z/xnsr4qah5) using `Random<E>::next(bound)`.
+- [Bounded floating-point generation](https://godbolt.org/z/913hrsKT9) using `Random<E>::between(lo, hi)`.
 
 Every engine shown is about 2 to 15 times faster than the standard-library alternatives, and the bounded benchmarks show that the convenience of `Random<E>` doesn't cost performance. In this setup QuarkBurst64 and RomuDuoJr were the fastest, with Konadare192 and Sirius64 close behind. The order among them can *and does* change with the compiler and CPU: with Clang, Sirius64 falls well behind the others, and on an 8-bit AVR, RomuDuoJr is almost twice as fast as Sirius64. Lower bars are faster.
 
