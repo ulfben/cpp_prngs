@@ -68,12 +68,11 @@ void setup(){
 	auto small_fast_16 = make_seeded<SmallFast16>();
 	auto small_fast_32 = make_seeded<SmallFast32>();
 	auto small_fast_64 = make_seeded<SmallFast64>();
-	auto xorshift_32_star_8 = make_seeded<XorShift32Star8>();
 	auto xoshiro = make_seeded<Xoshiro256SS>();
 
 	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^ sirius() ^
 		small_fast_8() ^ small_fast_16() ^ small_fast_32() ^ small_fast_64() ^
-		xorshift_32_star_8() ^ xoshiro();
+		xoshiro();
 
 	// Exercise the shared Random<E> frontend across all supported result widths.
 	auto random_32 = make_seeded<rnd::Random<PCG32>>();
