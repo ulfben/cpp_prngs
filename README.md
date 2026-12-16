@@ -437,7 +437,7 @@ The test suite also builds the engines and both `random.hpp` floating-point mode
 
 ### Building for Arduino AVR
 
-The Arduino AVR core defaults to C++11, while the engines and `random.hpp` require C++17. The repository's CI validates an ATmega32U4 target with Arduino AVR core 1.8.8.
+The Arduino AVR core defaults to C++11, while the engines and `random.hpp` require C++17. The repository's CI validates ATmega32U4 (Leonardo) and ATmega328P (Uno) targets with Arduino AVR core 1.8.8.
 
 #### Arduino CLI
 You can compile a sketch with C++17 through Arduino CLI:
@@ -445,6 +445,7 @@ You can compile a sketch with C++17 through Arduino CLI:
 ```sh
 arduino-cli core update-index
 arduino-cli core install arduino:avr@1.8.8
+# Replace arduino:avr:leonardo with your board; arduino-cli board listall shows the names.
 arduino-cli compile \
   --fqbn arduino:avr:leonardo \
   --warnings all \
