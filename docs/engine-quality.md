@@ -23,7 +23,7 @@ The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you star
 
 The state is a fixed number of bits, so there is a limited number of states. Sooner or later the generator returns to a state it has been in before (the [pigeonhole principle](https://en.wikipedia.org/wiki/Pigeonhole_principle)), and from then on it repeats the same sequence forever. The number of draws before that happens is the **period** or **cycle length**.
 
-Once a generator goes around its cycle, its numbers are no longer random in any useful sense: you get exactly the same sequence again. That's what people mean by a generator "collapsing". A long period is necessary, but not enough: a simple counter has a perfect period and is useless as a random source.
+Once a generator goes around its cycle, its numbers are no longer random in any useful sense: you get exactly the same sequence again. A long period is necessary, but not enough: a simple counter has a perfect period and is useless as a random source.
 
 ### Guaranteed and expected periods
 
@@ -33,7 +33,7 @@ Generators come in two kinds when it comes to their period.
 
 **Others are chaotic.** Their state is mixed in a way nobody can analyze exactly, so the state space breaks into many cycles of different lengths, and nobody can say which cycle a given seed lands on. What [can be calculated](https://www.pcg-random.org/posts/random-invertible-mapping-statistics.html) is the chance of landing on a short one. With 128 bits of state, the chance that a seed lands on a cycle shorter than 2<sup>56</sup> is about 1 in 2<sup>72</sup>: you could seed a generator a billion times a second for the age of the universe without expecting to see it once. With only 32 bits of state, short cycles are a real risk, and `SmallFast8` has to deal with them (see below).
 
-Some chaotic designs also carry a simple counter in their state (in the literature this is known as a [Weyl counter](https://en.wikipedia.org/wiki/Weyl_sequence), made popular in PRNGs by Bernard Widynski's [Middle-Square Weyl Sequence RNG](https://arxiv.org/abs/1704.00358)). The counter can't repeat until it has gone around all of its values, so the whole generator can't either. `QuarkBurst64` and `Konadare192` work this way, which gives them a guaranteed minimum period of 2<sup>64</sup>, with an expected period far longer.
+Some chaotic designs also carry a counter in their state, one that adds the same large odd number every draw (in the literature this is known as a [Weyl counter](https://en.wikipedia.org/wiki/Weyl_sequence), made popular in PRNGs by Bernard Widynski's [Middle-Square Weyl Sequence RNG](https://arxiv.org/abs/1704.00358)). The counter can't repeat until it has gone around all of its values, so the whole generator can't either. `QuarkBurst64` and `Konadare192` work this way, which gives them a guaranteed minimum period of 2<sup>64</sup>, with an expected period far longer.
 
 ### Statistical tests: "fails after 2<sup>N</sup> bytes"
 
@@ -65,6 +65,8 @@ None of these engines are [cryptographically secure](https://en.wikipedia.org/wi
 
 ## Part 2: the engines
 
+If you just want a default, start with `RomuDuoJr` on desktop or `SmallFast16` on AVR, as the [README](../README.md#engines) suggests.
+
 | Engine | Output | State | Period | Published test results |
 |--------|-------:|------:|--------|------------------------|
 | [`SmallFast8`](../include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | largest cycles about 2<sup>31</sup>; some seeds much shorter | PractRand fails at 2<sup>28</sup> bytes<sup>[1]</sup> |
@@ -88,9 +90,9 @@ Sources:
 
 ### SmallFast8
 
-The smallest engine, for when every byte of RAM counts. Its 4 bytes of state allow only about 4 billion states, split into cycles of different lengths; the two largest are about 2.3 and 1.7 billion draws long. About 1 seed in 13,000 repeats within a million draws. 23 seeds would land on loops of 10 states or fewer, and the engine replaces those with seed 0, so no seed can make a bounded draw hang.
+The smallest engine, for when every byte of RAM counts. Its 4 bytes of state allow only about 4 billion states, split into cycles of different lengths; the two largest are about 2.3 and 1.7 billion draws long. About 1 seed in 13,000 repeats within a million draws. 23 seeds would land on loops of 10 states or fewer, and the engine replaces those with seed 0. That matters because a bounded draw throws away values that would cause bias and draws again: on a loop of a few states, it could get nothing but values it has to throw away, and never return.
 
-PractRand detects patterns after 2<sup>28</sup> draws, about 268 million. At 6,000 draws per second, that's about 12 hours of play. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
+PractRand detects patterns after 2<sup>28</sup> bytes, which for an 8-bit engine is 2<sup>28</sup> draws, about 268 million. At 6,000 draws per second, that's about 12 hours of play. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
 
 ### SmallFast16
 
@@ -98,7 +100,7 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 ### PCG32
 
-[Melissa O'Neill's generator](https://www.pcg-random.org/). Its period and its 2<sup>63</sup> streams are proven. The designer's test ran to 2<sup>45</sup> bytes without a failure; an independent run with SmokeRand found a failure at 2<sup>46</sup> bytes. Both are far past anything a game draws. Each draw gives 32 bits, so 64-bit results take two draws.
+[Melissa O'Neill's generator](https://www.pcg-random.org/). Its period and its 2<sup>63</sup> streams are proven. The designer's test ran to 2<sup>45</sup> bytes without a failure; an independent PractRand run, reported with SmokeRand's results, failed at 2<sup>46</sup> bytes. Both are far past anything a game draws. Each draw gives 32 bits, so 64-bit results take two draws.
 
 ### SmallFast32
 
@@ -110,13 +112,13 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 ### RomuDuoJr
 
-[Mark Overton's generator](https://arxiv.org/abs/2002.11331), the fastest of the Romu family. Its period has no guarantee, but with 128 bits of state, the chance of a seed landing on a short cycle is negligible. Overton estimates its *capacity*, the amount of output before statistical flaws become detectable, at 2<sup>51</sup> bytes or more. That is the lowest in the Romu family, and still days of output at full speed. The seeding comes from [Rhet Butler](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h). Worried that some seed might land on a short cycle, he checked by brute force that no 32-bit seed repeats within its first 2<sup>24</sup> bytes.
+[Mark Overton's generator](https://arxiv.org/abs/2002.11331), the fastest of the Romu family. Its period has no guarantee, but with 128 bits of state, the chance of a seed landing on a short cycle is negligible. Overton estimates its *capacity*, the amount of output before statistical flaws become detectable, at 2<sup>51</sup> bytes or more. That is the lowest in the Romu family, and still days of output at full speed. The seeding comes from [Rhet Butler](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h). Worried that some seed might land on a short cycle, he checked by brute force that no 32-bit seed repeats within its first 2<sup>24</sup> bytes, about 2 million draws.
 
 Butler's [PRNG Battle Royale](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/) (2020) benchmarked 47 generators on nine game consoles: Nintendo Switch, PlayStation 4, 4 Pro and 5, Xbox One, One X and Series X, and Stadia. He was looking for the one generator for game development: statistically sound, fast on average, and with the best worst case across every console and test. RomuDuoJr won. Our own [benchmarks](../README.md#performance-benchmarks) agree; it only gets outrun on very narrow platforms.
 
 ### QuarkBurst64
 
-[William Stafford Parsons' generator](https://github.com/eightomic/quarkburst), earlier published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c). Part of its state is a counter, which guarantees a period of at least 2<sup>64</sup>; the rest is chaotic. The designer reports passing PractRand to 16 TB and BigCrush, and SmokeRand confirms its PractRand result independently.
+[William Stafford Parsons' generator](https://github.com/eightomic/quarkburst), earlier published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c). Part of its state is a counter, which guarantees a period of at least 2<sup>64</sup>; the rest is chaotic. The designer reports passing PractRand to 16 TiB and BigCrush, and SmokeRand confirms its PractRand result independently.
 
 ### Konadare192
 
