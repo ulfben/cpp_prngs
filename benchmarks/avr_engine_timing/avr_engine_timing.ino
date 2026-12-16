@@ -3,7 +3,8 @@
 //
 // Results go to the serial port at 115200 baud whenever a serial monitor is
 // connected, and to the screen on an Arduboy (needs the Arduboy2 library; set
-// HAS_SCREEN to 0 below for other boards). On an Arduboy, A runs it again.
+// HAS_SCREEN to 0 below for other boards). On an Arduboy, A runs it again
+// and B switches pages.
 //
 // Compile as C++17 with the library's include folder on the path, e.g.:
 //   arduino-cli compile --fqbn arduino:avr:leonardo --upload --port COM3
@@ -11,8 +12,10 @@
 //     benchmarks/avr_engine_timing
 //
 // Engines return different widths per call (8 to 64 bits), so the results
-// also show the time per random byte. The bounded test draws next(100), a
-// typical "roll a percentage" call.
+// also show the time per random byte. The bounded tests draw a value below
+// 100 (a typical "roll a percentage" call) and below 64 (a power of two), with
+// the bound passed at runtime, next(100), and fixed at compile time,
+// next<100>().
 
 #include <rnd/engines/romuduojr.hpp>
 #include <rnd/engines/sirius64.hpp>
@@ -43,37 +46,49 @@ struct Result{
 	uint8_t bits;
 	float per_call;   // microseconds
 	float per_byte;   // microseconds
-	float bounded;    // microseconds per next(100)
+	float next_100;   // microseconds per call, for each bounded case
+	float next_100_fixed;
+	float next_64;
+	float next_64_fixed;
 };
 
 Result results[engine_count];
 
-// micros() has 4 us resolution, so time a full batch and divide.
+// Microseconds per call of draw(), averaged over a batch. micros() has 4 us
+// resolution, so time the whole batch and divide.
+template <class Draw>
+float time_draws(Draw draw){
+	uint8_t combined = 0;
+	const unsigned long start = micros();
+	for(uint16_t i = 0; i < draws; ++i){
+		combined ^= static_cast<uint8_t>(draw());
+	}
+	const unsigned long elapsed = micros() - start;
+	sink = combined;
+	return float(elapsed) / draws;
+}
+
+// The runtime bounds come from volatiles so the compiler can't treat them as
+// constants.
+volatile uint8_t bound_100 = 100;
+volatile uint8_t bound_64 = 64;
+
 template <class Engine>
 Result time_engine(const char* name){
 	using result = typename Engine::result_type;
 
 	Engine engine{seed_input};
-	result raw = 0;
-	const unsigned long raw_start = micros();
-	for(uint16_t i = 0; i < draws; ++i){
-		raw ^= engine();
-	}
-	const unsigned long raw_us = micros() - raw_start;
-	sink = static_cast<uint8_t>(raw);
+	const float per_call = time_draws([&]{ return engine(); });
 
 	rnd::Random<Engine> random{seed_input};
-	uint8_t bounded = 0;
-	const unsigned long bounded_start = micros();
-	for(uint16_t i = 0; i < draws; ++i){
-		bounded ^= random.next(uint8_t{100});
-	}
-	const unsigned long bounded_us = micros() - bounded_start;
-	sink = bounded;
-
-	const float per_call = float(raw_us) / draws;
-	return Result{name, uint8_t(sizeof(result) * 8), per_call,
-		per_call / sizeof(result), float(bounded_us) / draws};
+	const uint8_t runtime_100 = bound_100;
+	const uint8_t runtime_64 = bound_64;
+	Result r{name, uint8_t(sizeof(result) * 8), per_call, per_call / sizeof(result), 0, 0, 0, 0};
+	r.next_100 = time_draws([&]{ return random.next(runtime_100); });
+	r.next_100_fixed = time_draws([&]{ return random.template next<100>(); });
+	r.next_64 = time_draws([&]{ return random.next(runtime_64); });
+	r.next_64_fixed = time_draws([&]{ return random.template next<64>(); });
+	return r;
 }
 
 void run_all(){
@@ -90,7 +105,7 @@ void print_serial(){
 	Serial.print(F(" MHz, "));
 	Serial.print(draws);
 	Serial.println(F(" draws each, times in microseconds"));
-	Serial.println(F("engine\tbits\tper call\tper byte\tnext(100)"));
+	Serial.println(F("engine\tbits\tper call\tper byte\tnext(100)\tnext<100>\tnext(64)\tnext<64>"));
 	for(const Result& r : results){
 		Serial.print(r.name);
 		Serial.print('\t');
@@ -100,13 +115,22 @@ void print_serial(){
 		Serial.print('\t');
 		Serial.print(r.per_byte, 2);
 		Serial.print('\t');
-		Serial.println(r.bounded, 2);
+		Serial.print(r.next_100, 2);
+		Serial.print('\t');
+		Serial.print(r.next_100_fixed, 2);
+		Serial.print('\t');
+		Serial.print(r.next_64, 2);
+		Serial.print('\t');
+		Serial.println(r.next_64_fixed, 2);
 	}
 }
 
 #if HAS_SCREEN
-// The screen fits 21 characters by 8 lines. Columns: name (8), time per
-// random byte (6), time per next(100) (7).
+uint8_t screen_page = 0;
+
+// The screen fits 21 characters by 8 lines: a name (8 characters) and two
+// numbers (6 and 7) per line. Page 0 shows the time per random byte and per
+// next(100); pages 1 and 2 compare runtime and compile-time bounds.
 void print_screen(){
 	char number[8];
 	arduboy.clear();
@@ -115,14 +139,29 @@ void print_screen(){
 	arduboy.print(F_CPU / 1000000UL);
 	arduboy.print(F("MHz, microsecs"));
 	arduboy.setCursor(0, 12);
-	arduboy.print(F("engine   byte n(100)"));
+	if(screen_page == 0){
+		arduboy.print(F("engine   byte n(100)"));
+	} else if(screen_page == 1){
+		arduboy.print(F("engine  n(100)n<100>"));
+	} else{
+		arduboy.print(F("engine   n(64) n<64>"));
+	}
 	for(uint8_t i = 0; i < engine_count; ++i){
 		const Result& r = results[i];
+		float left = r.per_byte;
+		float right = r.next_100;
+		if(screen_page == 1){
+			left = r.next_100;
+			right = r.next_100_fixed;
+		} else if(screen_page == 2){
+			left = r.next_64;
+			right = r.next_64_fixed;
+		}
 		arduboy.setCursor(0, 22 + i * 8);
 		arduboy.print(r.name);
 		arduboy.setCursor(8 * 6, 22 + i * 8);
-		arduboy.print(dtostrf(r.per_byte, 6, 2, number));
-		arduboy.print(dtostrf(r.bounded, 7, 1, number));
+		arduboy.print(dtostrf(left, 6, 1, number));
+		arduboy.print(dtostrf(right, 7, 1, number));
 	}
 	arduboy.display();
 }
@@ -164,6 +203,11 @@ void loop(){
 		run_all();
 		print_screen();
 		sent_to_serial = false;
+	}
+	// B switches to the next page of results.
+	if(arduboy.justPressed(B_BUTTON)){
+		screen_page = (screen_page + 1) % 3;
+		print_screen();
 	}
 	delay(50);
 #endif
