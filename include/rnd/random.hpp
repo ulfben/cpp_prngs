@@ -202,9 +202,9 @@ namespace rnd {
 
 		constexpr result_type operator()(result_type bound) noexcept{ return next(bound); }
 
-		// Produce [0, bound) and return it as U. The reduction uses the smallest
-		// supported width that is at least as wide as the engine and can represent
-		// bound; a wider U therefore does not force unnecessarily wide gathering.
+		// Produce [0, bound) and return it as U. The reduction width depends only
+		// on bound and the engine (see reduction_bits()), so a wider U does not
+		// force unnecessarily wide gathering.
 		template <class U, detail::enable_if_t<detail::supported_uint<U>, int> = 0>
 		constexpr U next(U bound) noexcept{
 			RND_DETAIL_REQUIRE(bound > 0, "Random::next(bound): bound must be positive.");
@@ -234,7 +234,10 @@ namespace rnd {
 					// Finch's constant-bound specialization: Bound is known here, so
 					// the rejection threshold is folded at compile time and the loop
 					// contains only the product, comparison, and occasional redraw.
-					return static_cast<T>(bounded_next<U, static_cast<U>(Bound)>());
+					// It reduces at the same width as next(bound), whatever T is, so
+					// both return the same values.
+					using R = reduction_uint_t<reduction_bits(wide_bound)>;
+					return static_cast<T>(bounded_next<R, static_cast<R>(Bound)>());
 				}
 			}else{
 				// Keep invalid calls focused on the precondition diagnostic above.
@@ -627,37 +630,66 @@ namespace rnd {
 			}
 		}
 
-		// Select the smallest reduction width that is at least as wide as the
-		// engine and can represent bound. The public U is retained as the return
-		// type, but does not by itself force wider random-bit gathering.
+		// How many bits the bounded reduction works with for bound. It depends only
+		// on bound and the engine's width, never on the platform, so the same seed
+		// gives the same bounded values everywhere.
+		//
+		// A wide engine can supply 16 or 32 bits from the top of a single draw at
+		// no extra cost, and a narrower multiply is much cheaper on targets
+		// without fast 64-bit arithmetic, such as AVR. Those widths keep 8 bits of
+		// headroom above the bound, so fewer than 1 draw in 256 is rejected.
+		//
+		// Otherwise the reduction uses the smallest width that is at least the
+		// engine's and can hold bound. For narrow engines every extra bit costs
+		// another draw, so they never reduce wider than necessary.
+		static constexpr unsigned reduction_bits(uint64_t bound) noexcept{
+			if(value_bits > 16 && bound <= (uint64_t{1} << 8)){
+				return 16;
+			}
+			if(value_bits > 32 && bound <= (uint64_t{1} << 24)){
+				return 32;
+			}
+			if(bound <= detail::integral_max<engine_result_type>()){
+				return value_bits;
+			}
+			if(bound <= UINT16_MAX){
+				return 16;
+			}
+			if(bound <= UINT32_MAX){
+				return 32;
+			}
+			return 64;
+		}
+
+		// The unsigned type for a reduction width of 8, 16, 32 or 64 bits.
+		template <unsigned Bits>
+		using reduction_uint_t = detail::minimal_uint_t<(UINT64_MAX >> (64 - Bits))>;
+
+		template <class W, class U>
+		constexpr U reduce_at(U bound) noexcept{
+			return static_cast<U>(bounded_next<W>(static_cast<W>(bound)));
+		}
+
+		// Runtime bounds pick their width with reduction_bits(). Only the widths
+		// that can actually be chosen for this engine and U are instantiated,
+		// which keeps code size down on small targets.
 		template <class U>
 		constexpr U runtime_bounded_next(U bound) noexcept{
 			static_assert(detail::supported_uint<U>);
-			if constexpr(sizeof(engine_result_type) >= sizeof(U)){
-				return static_cast<U>(bounded_next<engine_result_type>(
-					static_cast<engine_result_type>(bound)));
-			}else{
-				if(bound <= static_cast<U>(detail::integral_max<engine_result_type>())){
-					return static_cast<U>(bounded_next<engine_result_type>(
-						static_cast<engine_result_type>(bound)));
-				}
+			using Widest = detail::conditional_t<(sizeof(U) > sizeof(engine_result_type)), U, engine_result_type>;
+			constexpr unsigned widest_bits = detail::bit_width<Widest>();
+			const unsigned bits = reduction_bits(static_cast<uint64_t>(bound));
 
-				if constexpr(sizeof(engine_result_type) < sizeof(uint16_t) && sizeof(U) >= sizeof(uint16_t)){
-					if(bound <= static_cast<U>(detail::integral_max<uint16_t>())){
-						return static_cast<U>(bounded_next<uint16_t>(
-							static_cast<uint16_t>(bound)));
-					}
-				}
-
-				if constexpr(sizeof(engine_result_type) < sizeof(uint32_t) && sizeof(U) >= sizeof(uint32_t)){
-					if(bound <= static_cast<U>(detail::integral_max<uint32_t>())){
-						return static_cast<U>(bounded_next<uint32_t>(
-							static_cast<uint32_t>(bound)));
-					}
-				}
-
-				return bounded_next<U>(bound);
+			if constexpr(value_bits == 8 && widest_bits > 8){
+				if(bits == 8) return reduce_at<uint8_t>(bound);
 			}
+			if constexpr(widest_bits > 16){
+				if(bits == 16) return reduce_at<uint16_t>(bound);
+			}
+			if constexpr(widest_bits > 32){
+				if(bits == 32) return reduce_at<uint32_t>(bound);
+			}
+			return reduce_at<Widest>(bound);
 		}
 
 		template <class U>

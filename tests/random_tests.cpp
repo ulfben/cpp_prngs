@@ -273,6 +273,34 @@ TYPED_TEST(RandomTypedTest, NextCompileTimeBoundedRespectsBound){
     }
 }
 
+// A runtime bound and the same bound at compile time reduce at the same width,
+// so they return the same values and use the same draws, for every return type.
+template <std::uint64_t Bound, class T, class Engine>
+void expectRuntimeAndCompileTimeBoundsAgree(){
+    rnd::Random<Engine> runtime{123u};
+    rnd::Random<Engine> fixed{123u};
+    for(int i = 0; i < 256; ++i){
+        const std::uint64_t at_runtime = runtime.next(std::uint64_t{Bound});
+        const std::uint64_t at_compile_time = fixed.template next<Bound, T>();
+        ASSERT_EQ(at_runtime, at_compile_time) << "bound " << Bound << ", draw " << i;
+    }
+    EXPECT_EQ(runtime, fixed);
+}
+
+TYPED_TEST(RandomTypedTest, RuntimeAndCompileTimeBoundsGiveTheSameValues){
+    using E = TypeParam;
+    expectRuntimeAndCompileTimeBoundsAgree<3, std::uint8_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<10, std::uint32_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<100, std::uint64_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<255, std::uint8_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<257, std::uint16_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<1000, std::uint16_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<100'000, std::uint32_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<(1u << 24) + 3, std::uint32_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<3'000'000'000u, std::uint32_t, E>();
+    expectRuntimeAndCompileTimeBoundsAgree<10'000'000'000ull, std::uint64_t, E>();
+}
+
 TYPED_TEST(RandomTypedTest, CompileTimeBoundedHandlesOneAndPowerOfTwo){
     for(int i = 0; i < 64; ++i){
         EXPECT_EQ((this->rng.template next<1, std::uint8_t>()), 0u);

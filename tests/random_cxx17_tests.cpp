@@ -279,7 +279,8 @@ constexpr bool validate_integer_api(){
 		return false;
 	}
 
-	rnd::Random<Engine64> native_64{uint64_t{0x8000000000000001}};
+	// A 64-bit engine reduces a bound of 1000 with the top 32 bits of one draw.
+	rnd::Random<Engine64> native_64{uint64_t{0x8000000100000000}};
 	if(native_64.next(uint64_t{1000}) != uint64_t{500} || native_64.engine().draws != 1){
 		return false;
 	}
