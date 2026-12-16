@@ -1,14 +1,49 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(cpp_prngs LANGUAGES CXX)
+project(cpp_prngs VERSION 0.9.0 LANGUAGES CXX)
 
 add_library(cpp_prngs INTERFACE)
 add_library(cpp_prngs::cpp_prngs ALIAS cpp_prngs)
 
+include(GNUInstallDirs)
+
 target_include_directories(cpp_prngs INTERFACE
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_compile_features(cpp_prngs INTERFACE cxx_std_17)
+
+option(CPP_PRNGS_INSTALL "Generate install rules for cpp_prngs" ${PROJECT_IS_TOP_LEVEL})
+
+if(CPP_PRNGS_INSTALL)
+	include(CMakePackageConfigHelpers)
+
+	# Header-only, so the package is the same on every platform.
+	set(cpp_prngs_config_dir "${CMAKE_INSTALL_DATADIR}/cmake/cpp_prngs")
+
+	install(DIRECTORY include/rnd DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+	install(TARGETS cpp_prngs EXPORT cpp_prngsTargets)
+	install(EXPORT cpp_prngsTargets
+		NAMESPACE cpp_prngs::
+		DESTINATION "${cpp_prngs_config_dir}")
+
+	configure_package_config_file(cmake/cpp_prngsConfig.cmake.in
+		"${CMAKE_CURRENT_BINARY_DIR}/cpp_prngsConfig.cmake"
+		INSTALL_DESTINATION "${cpp_prngs_config_dir}")
+
+	# Before 1.0, a minor version bump may break compatibility, so
+	# find_package(cpp_prngs 0.9) only accepts 0.9.x. Switch to
+	# SameMajorVersion at 1.0.
+	write_basic_package_version_file(
+		"${CMAKE_CURRENT_BINARY_DIR}/cpp_prngsConfigVersion.cmake"
+		COMPATIBILITY SameMinorVersion
+		ARCH_INDEPENDENT)
+
+	install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/cpp_prngsConfig.cmake"
+		"${CMAKE_CURRENT_BINARY_DIR}/cpp_prngsConfigVersion.cmake"
+		DESTINATION "${cpp_prngs_config_dir}")
+endif()
 
 option(CPP_PRNGS_BUILD_TESTS "Build the cpp_prngs test suite" ${PROJECT_IS_TOP_LEVEL})
 
@@ -86,6 +121,30 @@ if(CPP_PRNGS_BUILD_TESTS)
 	target_compile_features(cpp_prngs_contract_release_tests PRIVATE cxx_std_17)
 	target_compile_definitions(cpp_prngs_contract_release_tests PRIVATE NDEBUG)
 	gtest_discover_tests(cpp_prngs_contract_release_tests)
+
+	# Install to a staging folder, then build a separate project against it with
+	# find_package(). This checks the installed package, not the source tree.
+	if(CPP_PRNGS_INSTALL)
+		set(cpp_prngs_stage "${CMAKE_CURRENT_BINARY_DIR}/install_stage")
+		add_test(NAME InstallPackage
+			COMMAND "${CMAKE_COMMAND}" --install "${CMAKE_CURRENT_BINARY_DIR}"
+				--prefix "${cpp_prngs_stage}" --config $<CONFIG>)
+		set_tests_properties(InstallPackage PROPERTIES FIXTURES_SETUP cpp_prngs_installed)
+
+		add_test(NAME InstalledPackageConsumer
+			COMMAND "${CMAKE_CTEST_COMMAND}" --build-and-test
+				"${CMAKE_CURRENT_SOURCE_DIR}/tests/install_consumer"
+				"${CMAKE_CURRENT_BINARY_DIR}/install_consumer"
+				--build-generator "${CMAKE_GENERATOR}"
+				--build-generator-platform "${CMAKE_GENERATOR_PLATFORM}"
+				--build-generator-toolset "${CMAKE_GENERATOR_TOOLSET}"
+				--build-config $<CONFIG>
+				--build-options "-DCMAKE_PREFIX_PATH=${cpp_prngs_stage}"
+					"-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+					"-DCMAKE_BUILD_TYPE=$<CONFIG>"
+				--test-command install_consumer)
+		set_tests_properties(InstalledPackageConsumer PROPERTIES FIXTURES_REQUIRED cpp_prngs_installed)
+	endif()
 
 	# A broken precondition in constant evaluation must fail to compile. The
 	# control target builds the same file without the violating line.
