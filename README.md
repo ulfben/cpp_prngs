@@ -387,12 +387,29 @@ Each engine's header explains how it uses the seed.
 
 ### CMake
 
-The CMake build requires CMake 3.21 or newer. The repository provides a header-only target named `cpp_prngs::cpp_prngs`. When using cpp_prngs as a subdirectory, link that target to inherit its include path and C++17 requirement:
+cpp_prngs is header-only, so there are three ways to use it:
 
-```cmake
-add_subdirectory(path/to/cpp_prngs)
-target_link_libraries(your_target PRIVATE cpp_prngs::cpp_prngs)
-```
+- **Copy the headers.** Copy the `include/rnd` folder into your project and add its parent folder to your include path. This is also how the Arduino build works.
+- **Add it as a subdirectory.** CMake 3.21 or newer. Link the `cpp_prngs::cpp_prngs` target to get the include path and the C++17 requirement:
+
+  ```cmake
+  add_subdirectory(path/to/cpp_prngs)
+  target_link_libraries(your_target PRIVATE cpp_prngs::cpp_prngs)
+  ```
+
+- **Install it and use `find_package`.** Install once, then find it from any CMake project:
+
+  ```sh
+  cmake -S . -B build
+  cmake --install build --prefix path/to/install
+  ```
+
+  ```cmake
+  find_package(cpp_prngs 0.9 REQUIRED)
+  target_link_libraries(your_target PRIVATE cpp_prngs::cpp_prngs)
+  ```
+
+  Pass `-DCMAKE_PREFIX_PATH=path/to/install` when configuring your project if CMake can't find the package. Until 1.0, a request for `0.9` only accepts `0.9.x` releases, because minor versions may still change the API.
 
 To configure, build, and run the test suite directly:
 
@@ -410,7 +427,7 @@ cmake --build --preset dev
 ctest --preset dev
 ```
 
-The test suite also builds the engines and both `random.hpp` floating-point modes as C++17 targets.
+The test suite also builds the engines and both `random.hpp` floating-point modes as C++17 targets, compiles every public header on its own as C++17, and installs the package to a staging folder to build a separate project against it.
 
 ### Building for Arduino AVR
 
