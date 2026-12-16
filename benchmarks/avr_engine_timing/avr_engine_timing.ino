@@ -21,7 +21,6 @@
 #include <rnd/engines/sirius64.hpp>
 #include <rnd/engines/small_fast16.hpp>
 #include <rnd/engines/small_fast8.hpp>
-#include <rnd/engines/xorshift32star8.hpp>
 #include <rnd/random.hpp>
 
 // Set to 0 on boards without an Arduboy screen. The Arduino build only adds a
@@ -34,7 +33,7 @@ Arduboy2 arduboy;
 #endif
 
 constexpr uint16_t draws = 2000;
-constexpr uint8_t engine_count = 5;
+constexpr uint8_t engine_count = 4;
 
 // Read the seed from a volatile so the compiler can't precompute the draws,
 // and write results to one so it can't drop them.
@@ -93,10 +92,9 @@ Result time_engine(const char* name){
 
 void run_all(){
 	results[0] = time_engine<rnd::SmallFast8>("SmallF8");
-	results[1] = time_engine<rnd::XorShift32Star8>("XorSh8");
-	results[2] = time_engine<rnd::SmallFast16>("SmallF16");
-	results[3] = time_engine<rnd::Sirius64>("Sirius64");
-	results[4] = time_engine<rnd::RomuDuoJr>("RomuDJr");
+	results[1] = time_engine<rnd::SmallFast16>("SmallF16");
+	results[2] = time_engine<rnd::Sirius64>("Sirius64");
+	results[3] = time_engine<rnd::RomuDuoJr>("RomuDJr");
 }
 
 void print_serial(){

@@ -176,7 +176,6 @@ static_assert(engineStateApiIsConstexpr<SmallFast8>());
 static_assert(engineStateApiIsConstexpr<SmallFast16>());
 static_assert(engineStateApiIsConstexpr<SmallFast32>());
 static_assert(engineStateApiIsConstexpr<SmallFast64>());
-static_assert(engineStateApiIsConstexpr<XorShift32Star8>());
 static_assert(engineStateApiIsConstexpr<Xoshiro256SS>());
 static_assert(engineStateApiIsConstexpr<QuarkBurst64>());
 static_assert(engineStateApiIsConstexpr<Sirius64>());
@@ -204,7 +203,6 @@ using EnginesUnderTest = ::testing::Types<
     SmallFast16,
     SmallFast32,
     SmallFast64,
-    XorShift32Star8,
     Xoshiro256SS,
     QuarkBurst64,
     Sirius64
@@ -1056,7 +1054,6 @@ TEST(ContractViolationDeathTest, WeightsThatChangeBetweenPassesStopTheProgram){
 TEST(ContractViolationDeathTest, InvalidEngineStatesStopTheProgram){
     EXPECT_DEATH((void) SmallFast8::from_state({0, 0, 0, 0}), "");
     EXPECT_DEATH((void) SmallFast32::from_state({0, 0, 0, 0}), "");
-    EXPECT_DEATH((void) XorShift32Star8::from_state({0}), "");
     EXPECT_DEATH((void) RomuDuoJr::from_state({0, 0}), "");
     EXPECT_DEATH((void) Xoshiro256SS::from_state({0, 0, 0, 0}), "");
     EXPECT_DEATH((void) PCG32::from_state({1, 2}), ""); // even increment
@@ -1105,7 +1102,7 @@ template<class Engine>
 class UnifiedSeedTest : public ::testing::Test{};
 
 using UnifiedSeedEngines = ::testing::Types<
-    SmallFast8, SmallFast16, SmallFast32, SmallFast64, XorShift32Star8, PCG32,
+    SmallFast8, SmallFast16, SmallFast32, SmallFast64, PCG32,
     RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Xoshiro256SS>;
 TYPED_TEST_SUITE(UnifiedSeedTest, UnifiedSeedEngines);
 

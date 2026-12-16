@@ -37,7 +37,6 @@
 // Narrow-output engines for resource-constrained targets:
 // - SmallFast8        // 8-bit output, 4-byte state
 // - SmallFast16       // 16-bit output, 8-byte state
-// - XorShift32Star8   // 8-bit output, 4-byte state
 //
 // Random<E> works with every engine above. When necessary, it combines multiple
 // engine outputs to produce wider random values. Bounds, collection sizes, and

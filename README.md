@@ -16,7 +16,7 @@ float accuracy = rng.normalized();   // float in [0, 1)
 bool critical = rng.coin_flip(0.1f); // true about 10% of the time
 ```
 
-The library is a collection of small engines and one frontend, `Random<E>`. Choose any of the eleven included engines and use the same interface with all of them.
+The library is a collection of small engines and one frontend, `Random<E>`. Choose any of the ten included engines and use the same interface with all of them.
 
 If you want a random-number generator that is:
 
@@ -157,7 +157,6 @@ These engines return 8 or 16 bits at a time and use only 4–8 bytes of state. T
 | Engine | Output | State | Description |
 |--------|-------:|------:|------------------------|
 | [`SmallFast8`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | The smallest Small Fast variant, when every byte of state matters. |
-| [`XorShift32Star8`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/xorshift32star8.hpp) | 8 bits | 4 bytes | A [tiny](https://excamera.com/sphinx/article-xorshift.html) [xorshift\* variant](https://arxiv.org/abs/1402.6246): Marsaglia's full-period 32-bit xorshift recurrence with Vigna-style multiplicative scrambling, returning the high 8 bits. |
 | [`SmallFast16`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | A useful middle ground when an 8-bit result is too restrictive; uses [O’Neill’s tested 16-bit constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). |
 
 An engine's output width only describes how many random bits it produces per draw; it does not limit the ranges supported by `Random<E>`. When a wider value is needed, the library automatically combines multiple engine outputs, while small bounds continue to use the narrowest efficient representation. For example, an 8-bit engine can still generate a value from a 32- or 64-bit range, and `bits_as<T>()` can explicitly fill any supported unsigned integer type with random bits.
@@ -217,7 +216,7 @@ The standard doesn't promise 32 random bits per call, but the common desktop imp
 
 ### Narrow engines and what they can't do
 
-A seed can't give an engine more variety than its state can hold. `SmallFast8` and `XorShift32Star8` keep 4 bytes of state, so they fold the 64-bit seed down to 32 bits: some different seeds must share a state. With only 4 bytes, a small share of `SmallFast8` seeds also land on short cycles; about 1 seed in 13,000 repeats within a million draws. The 23 seeds that would land on loops of 10 states or fewer are replaced with seed 0, so no seed can make a bounded draw hang.
+A seed can't give an engine more variety than its state can hold. `SmallFast8` keeps 4 bytes of state, so it folds the 64-bit seed down to 32 bits: some different seeds must share a state. With only 4 bytes, a small share of `SmallFast8` seeds also land on short cycles; about 1 seed in 13,000 repeats within a million draws. The 23 seeds that would land on loops of 10 states or fewer are replaced with seed 0, so no seed can make a bounded draw hang.
 
 Each engine's header explains how it uses the seed.
 
@@ -259,14 +258,14 @@ const Engine::state_type checkpoint = live.engine().state();
 Rng replay{Engine::from_state(checkpoint)};
 ```
 
-Restoring a state must satisfy the engine's invariants; all-zero states are invalid for the SmallFast engines, `XorShift32Star8`, `RomuDuoJr`, `Konadare192`, and `Xoshiro256SS`, while `PCG32::state_type::inc` must be odd.
+Restoring a state must satisfy the engine's invariants; all-zero states are invalid for the SmallFast engines, `RomuDuoJr`, `Konadare192`, and `Xoshiro256SS`, while `PCG32::state_type::inc` must be odd.
 
 The state fields are:
 
 | Engine | Numeric state fields |
 |--------|----------------------|
 | `SmallFast8`, `SmallFast16`, `SmallFast32`, `SmallFast64` | `a`, `b`, `c`, `d` |
-| `XorShift32Star8`, `Sirius64` | `state` |
+| `Sirius64` | `state` |
 | `RomuDuoJr` | `x`, `y` |
 | `Konadare192`, `QuarkBurst64` | `a`, `b`, `c` |
 | `PCG32` | `state`, `inc` |
@@ -494,13 +493,11 @@ This project includes, or is based on, the following PRNG engines and reference 
 - **RomuDuoJr**: Based on Rhet Butler’s C++ wrapper ([public domain](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h)), itself inspired by Mark Overton’s [Romu family](https://romu-random.org/).
 - **SmallFast8 / SmallFast16**: Based on Bob Jenkins’ algorithm and M.E. O’Neill’s narrow-width constants and reference implementation ([MIT License](https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814)); see her excellent [PractRand analysis](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html).
 - **SmallFast32 / SmallFast64**: Based on Bob Jenkins’ reference implementation ([public domain](https://burtleburtle.net/bob/rand/smallprng.html)).
-- **XorShift32Star8**: XorShift transition by [George Marsaglia](https://doi.org/10.18637/jss.v008.i14), XorShift\* scrambler by [Sebastiano Vigna](https://arxiv.org/abs/1402.6246), and truncated parameterization and implementation by [M.E. O’Neill](https://gist.github.com/imneme/9b769cefccac1f2bd728596da3a856dd) ([MIT License](https://gist.github.com/imneme/9b769cefccac1f2bd728596da3a856dd)).
 - **xoshiro256\*\***: Based on David Blackman & Sebastiano Vigna’s reference code ([public domain](https://prng.di.unimi.it/xoshiro256starstar.c)).
 - **splitmix64**: By Sebastiano Vigna ([public domain](https://prng.di.unimi.it/splitmix64.c)).
 - **PCG32**: Based on M.E. O’Neill’s reference implementation ([Apache License 2.0](https://github.com/imneme/pcg-c-basic/)).
 - **konadare192px++**: By Pelle Evensen ([Apache License 2.0](https://github.com/pellevensen/PReenactiNG)).
 - **xNASAM** mixer used by `rnd::seed`: By [Pelle Evensen](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html).
-- **lowbias32** seed scrambler used by `XorShift32Star8`: By [Chris Wellons](https://nullprogram.com/blog/2018/07/31/) ([public domain](https://github.com/skeeto/hash-prospector)).
 
 Where applicable, copyright and license information is included in the header of each source file.
 
