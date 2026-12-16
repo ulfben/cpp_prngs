@@ -90,7 +90,7 @@ Sources:
 
 The smallest engine, for when every byte of RAM counts. Its 4 bytes of state allow only about 4 billion states, split into cycles of different lengths; the two largest are about 2.3 and 1.7 billion draws long. About 1 seed in 13,000 repeats within a million draws. 23 seeds would land on loops of 10 states or fewer, and the engine replaces those with seed 0, so no seed can make a bounded draw hang.
 
-PractRand detects patterns after 2<sup>28</sup> draws, about 268 million. At 6,000 draws per second, that's about 12 hours of play. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! And that game... did alright. :)
+PractRand detects patterns after 2<sup>28</sup> draws, about 268 million. At 6,000 draws per second, that's about 12 hours of play. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
 
 ### SmallFast16
 
