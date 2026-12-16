@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
-#include <assert.h>
+#include "../detail/contract.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 /*
@@ -45,7 +45,7 @@ class Konadare192 final{
 
 	constexpr Konadare192(u64 a, u64 b, u64 c, Direct) noexcept
 		: a_(a), b_(b), c_(c){
-		assert((a_ | b_ | c_) != 0 && "Konadare192 all-zero state is invalid");
+		RND_DETAIL_REQUIRE((a_ | b_ | c_) != 0, "Konadare192 all-zero state is invalid");
 	}
 
 	static constexpr u64 mix(u64 a, u64 b) noexcept{

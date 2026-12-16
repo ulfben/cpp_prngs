@@ -1,7 +1,7 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
-#include <assert.h>
+#include "../detail/contract.hpp"
 
 /*
   Xoshiro256SS - a modern C++ port of xoshiro256** 1.0.
@@ -35,7 +35,7 @@ class Xoshiro256SS{
 	//private constructor to allow factory function from_state() to bypass the seeding routines.
 	constexpr Xoshiro256SS(u64 s0, u64 s1, u64 s2, u64 s3, Direct) noexcept
 		: s{s0, s1, s2, s3}{
-		assert((s[0] | s[1] | s[2] | s[3]) != 0 && "xoshiro256** all-zero state is invalid");
+		RND_DETAIL_REQUIRE((s[0] | s[1] | s[2] | s[3]) != 0, "xoshiro256** all-zero state is invalid");
 	}
 
 public:

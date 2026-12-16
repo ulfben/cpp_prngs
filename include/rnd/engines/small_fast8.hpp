@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
-#include <assert.h>
+#include "../detail/contract.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
   SmallFast8 PRNG - a C++ port of the 8-bit Jenkins Small Fast variant.
@@ -49,7 +49,7 @@ public:
 
 	constexpr SmallFast8(state_type state, Direct) noexcept
 		: a(state.a), b(state.b), c(state.c), d(state.d){
-		assert((a | b | c | d) != 0 && "SmallFast8 all-zero state is invalid");
+		RND_DETAIL_REQUIRE((a | b | c | d) != 0, "SmallFast8 all-zero state is invalid");
 	}
 
 	static constexpr state_type seed_state(uint32_t v) noexcept{
