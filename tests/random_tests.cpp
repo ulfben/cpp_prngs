@@ -14,6 +14,10 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#if defined(_MSC_VER)
+#include <crtdbg.h>
+#include <stdlib.h>
+#endif
 
 using namespace rnd;
 
@@ -1010,6 +1014,79 @@ TEST(RandomSeedTest, SmallFast8TinyLoopSeedsDoNotHangBoundedDraws){
     }
 }
 
+// -----------------------------------------------------------------------------
+// Invalid input: every broken precondition stops the program at the faulty
+// call, through assert() in debug builds and abort() in release builds.
+// -----------------------------------------------------------------------------
+TEST(ContractViolationDeathTest, InvalidArgumentsStopTheProgram){
+    rnd::Random<SmallFast32> rng{};
+    std::vector<int> empty;
+    const std::uint8_t zero_weights[]{0, 0, 0};
+
+    EXPECT_DEATH((void) rng.next(0u), "");
+    EXPECT_DEATH((void) rng.next(std::uint64_t{0}), "");
+    EXPECT_DEATH((void) rng.bits(0), "");
+    EXPECT_DEATH((void) rng.bits<std::uint8_t>(9), "");
+    EXPECT_DEATH(rng.fill_bits<std::uint64_t>(nullptr, 2), "");
+    EXPECT_DEATH((void) rng.between(5, 4), "");
+    EXPECT_DEATH((void) rng.between(1.0f, 0.0f), "");
+    EXPECT_DEATH((void) rng.between(0.0f, std::numeric_limits<float>::quiet_NaN()), "");
+    EXPECT_DEATH((void) rng.normal_approx(0.0f, -1.0f), "");
+    EXPECT_DEATH((void) rng.index(0), "");
+    EXPECT_DEATH((void) rng.element(empty), "");
+    EXPECT_DEATH((void) rng.iterator(static_cast<int*>(nullptr), 3), "");
+    EXPECT_DEATH((void) rng.weighted_index(zero_weights), "");
+    EXPECT_DEATH((void) rng.weighted_index(static_cast<const std::uint8_t*>(nullptr), 3), "");
+}
+
+TEST(ContractViolationDeathTest, WeightsThatChangeBetweenPassesStopTheProgram){
+    rnd::Random<SmallFast32> rng{};
+    struct Item{ int id; };
+    Item items[]{{1}, {2}, {3}};
+    // A projection that returns smaller weights on its second pass, so the
+    // selection pass can run past the end. This breaks the documented rule
+    // that weights stay stable during one call.
+    int calls = 0;
+    auto unstable = [&calls](const Item&) noexcept -> std::uint32_t{
+        return ++calls <= 3 ? 100u : 0u;
+    };
+    EXPECT_DEATH((void) rng.weighted_element(items, unstable), "");
+}
+
+TEST(ContractViolationDeathTest, InvalidEngineStatesStopTheProgram){
+    EXPECT_DEATH((void) SmallFast8::from_state({0, 0, 0, 0}), "");
+    EXPECT_DEATH((void) SmallFast32::from_state({0, 0, 0, 0}), "");
+    EXPECT_DEATH((void) XorShift32Star8::from_state({0}), "");
+    EXPECT_DEATH((void) RomuDuoJr::from_state({0, 0}), "");
+    EXPECT_DEATH((void) Xoshiro256SS::from_state({0, 0, 0, 0}), "");
+    EXPECT_DEATH((void) PCG32::from_state({1, 2}), ""); // even increment
+}
+
+TEST(ContractBoundaryTest, DocumentedEdgeCasesAreValid){
+    rnd::Random<SmallFast32> rng{};
+    const rnd::Random<SmallFast32> before = rng;
+
+    // between(x, x) returns x without consuming a draw.
+    EXPECT_EQ(rng.between(7, 7), 7);
+    EXPECT_EQ(rng.between(std::int64_t{-3}, std::int64_t{-3}), -3);
+    EXPECT_EQ(rng, before);
+    EXPECT_EQ(rng.between(2.5f, 2.5f), 2.5f);
+
+    // Out-of-range probabilities saturate.
+    for(int i = 0; i < 256; ++i){
+        EXPECT_FALSE(rng.coin_flip(-0.5f));
+        EXPECT_FALSE(rng.coin_flip(0.0f));
+        EXPECT_TRUE(rng.coin_flip(1.0f));
+        EXPECT_TRUE(rng.coin_flip(1.5));
+    }
+
+    // Single-element and empty-but-valid inputs.
+    EXPECT_EQ(rng.next(1u), 0u);
+    EXPECT_EQ(rng.index(1), 0u);
+    rng.fill_bits<std::uint8_t>(nullptr, 0);
+    EXPECT_EQ(rng.normal_approx(4.0f, 0.0f), 4.0f);
+}
+
 TEST(SeedFromTextTest, RuntimeStringsMatchCompileTimeLiterals){
     const std::string name = "my_game_seed";
     const std::string_view view = name;
@@ -1190,6 +1267,16 @@ TYPED_TEST(ConstexprValidationTest, RuntimeIntrinsicsMatchConstexprFallback){
 }
 
 int main(int argc, char** argv){
+#if defined(_MSC_VER)
+    // Report failed asserts and abort() on stderr instead of in a dialog box,
+    // so the death tests below can observe them without blocking.
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+    _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+    _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

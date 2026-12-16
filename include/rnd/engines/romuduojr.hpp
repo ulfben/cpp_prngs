@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
-#include <assert.h>
+#include "../detail/contract.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
   RomuDuoJr - Modern C++ Port
@@ -34,7 +34,7 @@ class RomuDuoJr final{
    //private constructor to allow factory function from_state() to bypass the seeding routines.
    constexpr RomuDuoJr(u64 xstate, u64 ystate, Direct) noexcept
       : x(xstate), y(ystate){
-      assert((x | y) != 0 && "RomuDuoJr all-zero state is invalid");
+      RND_DETAIL_REQUIRE((x | y) != 0, "RomuDuoJr all-zero state is invalid");
    }
 public:
    using result_type = u64;

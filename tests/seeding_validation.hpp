@@ -5,8 +5,8 @@
 // Compile-time checks for rnd::seed. Include this header in any translation
 // unit that should perform validation, including the AVR sketch.
 namespace rnd::detail::validation {
-	// Pinned values. These seeds are part of users' save data and must never
-	// change. They also match the original seed::from_text from commit 25deb4a.
+	// Pinned values. A change here changes users' seeds. They also match the
+	// original seed::from_text from commit 25deb4a.
 	static_assert(rnd::seed::from_text("") == 0x9EA80575CCEE9CA6ULL);
 	static_assert(rnd::seed::from_text("a") == 0x53EA4D6E37A40DB1ULL);
 	static_assert(rnd::seed::from_text("my_game_seed") == 0x479BCF4D2B43CE46ULL);

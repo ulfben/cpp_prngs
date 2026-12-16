@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
-#include <assert.h>
+#include "../detail/contract.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
 	XorShift32Star8 - a truncated XorShift* generator with 8-bit output and 32-bit state.
@@ -40,7 +40,7 @@ class XorShift32Star8 final{
 
 	struct Direct{};
 	constexpr XorShift32Star8(u32 state, Direct) noexcept : state_(state){
-		assert(state_ != 0 && "XorShift32Star8 all-zero state is invalid");
+		RND_DETAIL_REQUIRE(state_ != 0, "XorShift32Star8 all-zero state is invalid");
 	}
 	static constexpr u32 nonzero_or_default(u32 state) noexcept{
 		return state != 0 ? state : DEFAULT_SEED;

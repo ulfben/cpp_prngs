@@ -150,7 +150,7 @@ Each included engine is a small, self-contained random number generator. You can
 
 For everyday use, wrap an engine in `Random<E>`. It adds bounded numbers, floats, coin flips, random elements, weighted selection, approximate normal samples, and more while letting you swap the underlying engine without changing the rest of your code.
 
-All included engines satisfy the C++20 [`rnd::RandomBitEngine`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/concepts.hpp) concept and are compatible with standard C++ facilities such as `std::shuffle` and `std::sample`. Since porting to C++17 the `rnd::Random<E>` implementation checks its essential engine assumptions with `static_assert` diagnostics instead of requiring concepts.
+All included engines satisfy the C++20 [`rnd::RandomBitEngine`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/concepts.hpp) concept and are compatible with standard C++ facilities such as `std::shuffle` and `std::sample`.
 
 Want to use your own engine? It must provide the interface described by `rnd::RandomBitEngine`, use an 8-, 16-, 32-, or 64-bit unsigned `result_type`, and span that type from zero through its maximum value.
 
@@ -223,7 +223,7 @@ The state fields are:
 |--------|-------------|
 | `next(U bound)` / `operator()(U bound)` | For a fixed-width unsigned `U`, returns an unbiased `U` in `[0, bound)`; reduction uses the smallest supported width that is at least the engine width and can represent `bound` |
 | `next<N, T>()` | Returns an integer in `[0, N)` with a compile-time bound and optional result type `T`; the reduction uses `T`'s unsigned width and is optimized for power-of-two bounds[^1] |
-| `between(I lo, I hi)` | Returns an integer in `[lo, hi)` using the unsigned width of `I` |
+| `between(I lo, I hi)` | Returns an integer in `[lo, hi)` using the unsigned width of `I`; `between(x, x)` returns `x` |
 
 ### Unbiased bounded integers
 
@@ -240,14 +240,14 @@ Lemire's runtime algorithm is **nearly divisionless**: it first checks whether r
 |--------|-------------|
 | `normalized<F>()` | Returns a floating-point value in `[0.0, 1.0)` using the [IQ float hack](https://iquilezles.org/articles/sfrand/); `F` defaults to `float` |
 | `signed_norm<F>()` | Returns a floating-point value in `[-1.0, 1.0)`; `F` defaults to `float` |
-| `between(F lo, F hi)` | Returns a floating-point value in `[lo, hi)` |
+| `between(F lo, F hi)` | Returns a floating-point value in `[lo, hi)`; `between(x, x)` returns `x` |
 
 ### Probability and distributions
 
 | Method | Description |
 |--------|-------------|
 | `coin_flip()` | Fair coin flip (`true` approximately 50% of the time) |
-| `coin_flip(p)` | Weighted coin (`true` with probability `p`, where `p` is in `[0.0, 1.0]`) |
+| `coin_flip(p)` | Weighted coin (`true` with probability `p`); `p <= 0` is never `true`, `p >= 1` always is |
 | `normal_approx(mean, stddev)` | Returns an approximate normal sample via the Irwin–Hall sum-of-12 method; support is roughly six standard deviations on either side of `mean` |
 
 ### Collections
@@ -270,13 +270,25 @@ iterator(container) returns the container's native iterator. iterator(pointer, c
 
 The weighted helpers let you pick items with different chances of being selected. Weights should be non-negative fixed-width unsigned integers, such as `{70u, 25u, 5u}`. A weight of 0 means the item will never be selected. At least one weight must be greater than zero, and the checked sum of all weights must fit in `uint64_t`; narrow engines gather enough bits only when the total requires a wider reduction width.
 
+A projection can be a lambda, a pointer to a member function, or a pointer to a data member. It must be `noexcept` and return a fixed-width unsigned integer. Each weighted pick reads every weight twice: once to add up the total, then again to find the chosen item. So a projection must return the same weight for an element both times within one call. A projection that computes its weight from changing state (a counter, a timer, another generator) breaks that rule: the pick can then be wrong, and if the second pass finds no item the program stops.
+
+### Invalid input
+
+Every function documents what it needs: a positive bound, a non-empty collection, `lo <= hi`, a valid engine state. Breaking one of these rules always stops the program at the faulty call:
+
+- **Debug builds** report it through `assert`, with the reason, file and line.
+- **Release builds** (`NDEBUG`) call `abort()`. The library never continues into undefined behaviour, a garbage result, or an endless loop.
+- **At compile time**, the call is a compile error.
+
+On AVR, `abort()` disables interrupts and halts the board.
+
+A few inputs that have an obvious meaning are allowed rather than treated as mistakes: `between(x, x)` returns `x`, `coin_flip(p)` accepts any `p`, and a bound or collection size of 1 always gives 0.
+
 ### Portability and floating-point details
 
 `random.hpp` uses standard type traits, collection access helpers, and constexpr `std::bit_cast` when the toolchain provides them. Its private compatibility layer also provides a narrow constexpr projection helper for callables, member functions, and data members. On AVR-libc, the layer supplies small fallbacks for the unavailable standard-library facilities.
 
 In C++20 and later, normalized floating-point generation uses constexpr `std::bit_cast`. In C++17 it uses a constexpr arithmetic implementation by default. If you don't need constexpr execution you can define `RND_FAST_FLOAT` to select a runtime `memcpy` bit cast instead; only the floating-point methods lose constexpr evaluation in that mode.
-
-Supported signed integer ranges, including ranges that cross zero or begin at the signed minimum, are reconstructed with defined C++17 arithmetic. Their results therefore do not depend on an implementation-defined unsigned-to-signed conversion. Floating-point reproducibility remains conditional on equivalent floating-point representations and arithmetic behavior.
 
 Methods are templates or inline functions, so unused features do not add code to the final program.
 
@@ -335,8 +347,7 @@ In game development determinism is often what you want - for procedural generati
 #include <rnd/random.hpp>
 #include <rnd/seeding.hpp>
 
-// The same text always gives the same seed: on every platform, at compile time
-// and at runtime, and in future versions of this library.
+// The same text gives the same seed on every platform, at compile time and at runtime.
 constexpr uint64_t world_seed = rnd::seed::from_text("my_game_seed");
 rnd::Random<rnd::Xoshiro256SS> world{world_seed};
 
@@ -356,7 +367,10 @@ When you want a *different* sequence each run, seed from an entropy source inste
 #include <random>
 
 std::random_device entropy;
-const uint64_t seed = (uint64_t{entropy()} << 32) | entropy();
+const uint64_t high = entropy(); // 32 random bits
+const uint64_t low = entropy();  // 32 more
+const uint64_t seed = (high << 32) | low; // 64 bits for the seed
+
 rnd::Random<rnd::Xoshiro256SS> rng{seed}; // store `seed` if you want to replay this run
 ```
 
@@ -367,18 +381,6 @@ It can be slow, and it is unavailable on embedded targets like AVR. There, mix w
 A seed can't give an engine more variety than its state can hold. `SmallFast8` and `XorShift32Star8` keep 4 bytes of state, so they fold the 64-bit seed down to 32 bits: some different seeds must share a state. With only 4 bytes, a small share of `SmallFast8` seeds also land on short cycles; about 1 seed in 13,000 repeats within a million draws. The 23 seeds that would land on loops of 10 states or fewer are replaced with seed 0, so no seed can make a bounded draw hang.
 
 Each engine's header explains how it uses the seed.
-
-### Sequence changes before 1.0
-
-Seed handling was unified before 1.0. Sequences recorded with earlier versions change for:
-
-- **SmallFast32**: nonzero seeds below 2<sup>32</sup> passed as 64-bit values (including every small `Random<SmallFast32>` seed) now follow Bob Jenkins' reference sequences.
-- **SmallFast8, SmallFast16**: seeds wider than 8 or 16 bits were truncated before; they now use all their bits. Seeds that fit keep their old sequences, apart from the 23 `SmallFast8` seeds above.
-- **XorShift32Star8**: every seed. The seed is now scrambled so that nearby seeds start far apart.
-- **RomuDuoJr**: every seed, including the default. The seed now follows Rhet Butler's original initializer, so seeds that differ only in their top bit are no longer identical.
-- **`child()`**: now consumes one full 64-bit seed from the parent, so children of narrow engines differ.
-
-From 1.0, seed-to-sequence mappings and `rnd::seed::from_text` are fixed; changing one would be a breaking change.
 
 ---
 

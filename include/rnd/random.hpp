@@ -1,8 +1,9 @@
 #pragma once
 
 #include "detail/compat.hpp"
+#include "detail/contract.hpp"
 #include "detail/portable_wide_multiply.hpp" //for constexpr and portable 128-bit multiplication
-#include <assert.h>
+#include <assert.h> // internal invariants only; preconditions use RND_DETAIL_REQUIRE
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -104,7 +105,7 @@ namespace rnd {
 		template <class T = result_type>
 		constexpr T bits(unsigned n) noexcept{
 			static_assert(detail::supported_uint<T>, "Random::bits<T>() requires an 8-, 16-, 32-, or 64-bit unsigned type");
-			assert(n > 0 && n <= detail::bit_width<T>());
+			RND_DETAIL_REQUIRE(n > 0 && n <= detail::bit_width<T>(), "Random::bits(n): n must be in [1, bit width of T].");
 			if(n <= value_bits){
 				return take_high_bits<T>(next(), n);
 			}
@@ -144,10 +145,10 @@ namespace rnd {
 		template <class T>
 		constexpr void fill_bits(T* buffer, size_t count) noexcept{
 			static_assert(detail::supported_uint<T>, "Random::fill_bits<T>() requires an 8-, 16-, 32-, or 64-bit unsigned type");
-			assert(buffer != nullptr || count == 0);
-			if(buffer == nullptr || count == 0){
+			if(count == 0){
 				return;
 			}
+			RND_DETAIL_REQUIRE(buffer != nullptr, "Random::fill_bits(buffer, count): null buffer.");
 			constexpr unsigned target_bits = detail::bit_width<T>();
 
 			if constexpr(value_bits == target_bits){
@@ -199,7 +200,7 @@ namespace rnd {
 		// algorithm. Finch's explanation is relevant to the constant-bound
 		// specialization below: https://dotat.at/@/2025-03-05-lemire-inline.html
 		constexpr result_type next(result_type bound) noexcept{
-			assert(bound > 0 && "Random::next(bound): bound must be positive.");
+			RND_DETAIL_REQUIRE(bound > 0, "Random::next(bound): bound must be positive.");
 			return runtime_bounded_next(bound);
 		}
 
@@ -210,7 +211,7 @@ namespace rnd {
 		// bound; a wider U therefore does not force unnecessarily wide gathering.
 		template <class U, detail::enable_if_t<detail::supported_uint<U>, int> = 0>
 		constexpr U next(U bound) noexcept{
-			assert(bound > 0 && "Random::next(bound): bound must be positive.");
+			RND_DETAIL_REQUIRE(bound > 0, "Random::next(bound): bound must be positive.");
 			return runtime_bounded_next(bound);
 		}
 
@@ -245,16 +246,17 @@ namespace rnd {
 			}
 		}
 
-		// Integer in [lo, hi).
+		// Integer in [lo, hi). between(x, x) returns x without drawing, which keeps
+		// ranges like between(min_damage, max_damage) valid when both are equal.
 		template <class I, detail::enable_if_t<detail::supported_integer<I>, int> = 0>
 		constexpr I between(I lo, I hi) noexcept{
 			if(!(lo < hi)){
-				assert(false && "Random::between(lo, hi): inverted or empty range.");
-				return lo;
+				RND_DETAIL_REQUIRE(lo == hi, "Random::between(lo, hi): inverted range.");
+				return lo; // between(x, x) is x
 			}
 			using U = detail::unsigned_t<I>; // (portable but) equivalent to std::make_unsigned_t<I>;
 			const U bound = static_cast<U>(hi) - static_cast<U>(lo);
-			const U offset = static_cast<U>(next(bound));
+			const U offset = runtime_bounded_next(bound); // bound > 0 is already established above
 			if constexpr(detail::supported_uint<I>){
 				return static_cast<I>(static_cast<U>(lo) + offset);
 			}else{
@@ -291,10 +293,10 @@ namespace rnd {
 			return F{2} * normalized<F>() - F{1}; // scale to [0.0, 2.0), then shift to [-1.0, 1.0)
 		}
 
-		// Real in [lo, hi).
+		// Real in [lo, hi). between(x, x) returns x.
 		template <class F, detail::enable_if_t<detail::supported_float<F>, int> = 0>
 		RND_DETAIL_FLOAT_CONSTEXPR F between(F lo, F hi) noexcept{
-			assert(lo < hi && "Random::between(lo, hi): inverted or empty range.");
+			RND_DETAIL_REQUIRE(lo <= hi, "Random::between(lo, hi): inverted range or NaN.");
 			return lo + (hi - lo) * normalized<F>();
 		}
 
@@ -305,11 +307,12 @@ namespace rnd {
 			return bits<1, unsigned>() != 0;
 		}
 
-		// A weighted coin: true with probability in [0, 1].
+		// A weighted coin: true with the given probability. Values at or below 0
+		// never come up true and values at or above 1 always do, so computed odds
+		// that drift slightly out of range need no clamping.
 		template <class F = float>
 		RND_DETAIL_FLOAT_CONSTEXPR bool coin_flip(F probability) noexcept{
 			static_assert(detail::supported_float<F>, "Random::coin_flip(probability) requires a supported floating-point type");
-			assert(F{0} <= probability && probability <= F{1} && "Random::coin_flip(probability): probability must be in [0, 1].");
 			return normalized<F>() < probability;
 		}
 
@@ -332,7 +335,7 @@ namespace rnd {
 		template <class F = float>
 		RND_DETAIL_FLOAT_CONSTEXPR F normal_approx(F mean, F stddev) noexcept{
 			static_assert(detail::supported_float<F>, "Random::normal_approx() requires a supported floating-point type");
-			assert(stddev >= F{0} && "Random::normal_approx(mean, stddev): standard deviation must be non-negative.");
+			RND_DETAIL_REQUIRE(stddev >= F{0}, "Random::normal_approx(mean, stddev): standard deviation must be non-negative.");
 			if constexpr(value_bits >= 32){
 				// On desktop-width engines this direct form was faster in my benchmarks.
 				F sum{};
@@ -367,9 +370,9 @@ namespace rnd {
 
 		// Pick an index in [0, size).
 		[[nodiscard]] constexpr size_t index(size_t size) noexcept{
-			assert(size != 0 && "Random::index(): empty collection.");
+			RND_DETAIL_REQUIRE(size != 0, "Random::index(): empty collection.");
 			using U = detail::uint_of_size<sizeof(size_t)>::type;
-			return static_cast<size_t>(next(static_cast<U>(size)));
+			return static_cast<size_t>(runtime_bounded_next(static_cast<U>(size))); // size != 0 checked above
 		}
 
 		template <class C,
@@ -382,7 +385,7 @@ namespace rnd {
 		// const iterator; pointer-defined ranges naturally return a pointer.
 		template <class T>
 		[[nodiscard]] constexpr T* iterator(T* collection, size_t size) noexcept{
-			assert(collection != nullptr && "Random::iterator(): null collection.");
+			RND_DETAIL_REQUIRE(collection != nullptr, "Random::iterator(): null collection.");
 			return collection + index(size);
 		}
 
@@ -414,10 +417,7 @@ namespace rnd {
 		// Pick an index proportionally to a simple array of unsigned weights.
 		template <class W, detail::enable_if_t<valid_weight_type<W>, int> = 0>
 		[[nodiscard]] constexpr size_t weighted_index(const W* weights, size_t size) noexcept{
-			if(weights == nullptr){
-				assert(false && "Random::weighted_index(): null weight collection.");
-				abort();
-			}
+			RND_DETAIL_REQUIRE(weights != nullptr, "Random::weighted_index(): null weight collection.");
 			auto weight_at = [weights](size_t i) constexpr -> decltype(auto){ return weights[i]; };
 			return weighted_offset(size, weight_at);
 		}
@@ -533,9 +533,7 @@ namespace rnd {
 		}
 
 		// First pass of weighted selection: validate and add the weights without ever
-		// allowing the sum to wrap. Assertions explain mistakes in debug builds;
-		// abort() keeps a violated precondition from turning into undefined behavior
-		// when assertions are compiled out.
+		// allowing the sum to wrap.
 		template <class WeightAt>
 		constexpr uint64_t total_weight(size_t size, WeightAt& weight_at) noexcept{
 			using weight_type = detail::remove_cvref_t<decltype(weight_at(size_t{}))>;
@@ -543,10 +541,8 @@ namespace rnd {
 			uint64_t total{};
 			for(size_t i = 0; i < size; ++i){
 				const uint64_t weight = static_cast<uint64_t>(weight_at(i));
-				if(weight > detail::integral_max<uint64_t>() - total){
-					assert(false && "Random::weighted_index(): total weight exceeds uint64_t.");
-					abort();
-				}
+				RND_DETAIL_REQUIRE(weight <= detail::integral_max<uint64_t>() - total,
+					"Random::weighted_index(): total weight exceeds uint64_t.");
 				total += weight;
 			}
 			return total;
@@ -555,10 +551,7 @@ namespace rnd {
 		// Turn a projection into the same index-based callable used by plain weights.
 		template <class T, class Projection>
 		constexpr size_t projected_weighted_offset(T* collection, size_t size, Projection& projection) noexcept{
-			if(collection == nullptr){
-				assert(false && "Random::weighted_iterator(): null collection.");
-				abort();
-			}
+			RND_DETAIL_REQUIRE(collection != nullptr, "Random::weighted_iterator(): null collection.");
 			static_assert(detail::valid_projection<T, Projection, result_type>::value, "Projection must be noexcept and return a valid unsigned weight type");
 			auto weight_at = [collection, &projection](size_t i) constexpr noexcept -> decltype(auto){
 				return detail::invoke(projection, collection[i]);
@@ -571,15 +564,9 @@ namespace rnd {
 		// Projections must therefore return stable weights during both passes.
 		template <class WeightAt>
 		constexpr size_t weighted_offset(size_t size, WeightAt& weight_at) noexcept{
-			if(size == 0){
-				assert(false && "Random::weighted_index(): empty weight collection.");
-				abort();
-			}
+			RND_DETAIL_REQUIRE(size != 0, "Random::weighted_index(): empty weight collection.");
 			const uint64_t total = total_weight(size, weight_at);
-			if(total == 0){
-				assert(false && "Random::weighted_index(): at least one weight must be positive.");
-				abort();
-			}
+			RND_DETAIL_REQUIRE(total != 0, "Random::weighted_index(): at least one weight must be positive.");
 			return weighted_offset_with_target<uint64_t>(size, weight_at, total);
 		}
 
@@ -594,8 +581,9 @@ namespace rnd {
 				}
 				target = static_cast<U>(target - static_cast<U>(weight));
 			}
-			assert(false && "Random::weighted_index(): weights changed during selection.");
-			abort();
+			// Only reachable if a projection returned different weights in the two passes.
+			RND_DETAIL_REQUIRE(false, "Random::weighted_index(): weights changed during selection.");
+			return 0;
 		}
 
 		// Multiply in the next wider integer type and retain both halves of the

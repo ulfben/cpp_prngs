@@ -18,8 +18,7 @@
   stable name for each subsystem's own generator ("loot", "weather", ...).
 
   The same text gives the same seed on every platform, at compile time and at
-  runtime, in this and future versions of the library. Treat the output as
-  part of your save data: it will not change.
+  runtime.
 
   This is a hash, not a source of randomness. For a different game on every
   run, seed from std::random_device or another entropy source instead.

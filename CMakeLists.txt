@@ -59,4 +59,25 @@ if(CPP_PRNGS_BUILD_TESTS)
 
 	include(GoogleTest)
 	gtest_discover_tests(cpp_prngs_tests)
+
+	# Broken preconditions must abort() even when assert() is compiled out.
+	add_executable(cpp_prngs_contract_release_tests tests/contract_release_tests.cpp)
+	target_link_libraries(cpp_prngs_contract_release_tests PRIVATE cpp_prngs::cpp_prngs GTest::gtest)
+	target_compile_features(cpp_prngs_contract_release_tests PRIVATE cxx_std_17)
+	target_compile_definitions(cpp_prngs_contract_release_tests PRIVATE NDEBUG)
+	gtest_discover_tests(cpp_prngs_contract_release_tests)
+
+	# A broken precondition in constant evaluation must fail to compile. The
+	# control target builds the same file without the violating line.
+	add_executable(cpp_prngs_constexpr_contract_control tests/compile_fail/constexpr_contract_violation.cpp)
+	target_link_libraries(cpp_prngs_constexpr_contract_control PRIVATE cpp_prngs::cpp_prngs)
+	target_compile_features(cpp_prngs_constexpr_contract_control PRIVATE cxx_std_17)
+
+	add_executable(cpp_prngs_constexpr_contract_violation EXCLUDE_FROM_ALL tests/compile_fail/constexpr_contract_violation.cpp)
+	target_link_libraries(cpp_prngs_constexpr_contract_violation PRIVATE cpp_prngs::cpp_prngs)
+	target_compile_features(cpp_prngs_constexpr_contract_violation PRIVATE cxx_std_17)
+	target_compile_definitions(cpp_prngs_constexpr_contract_violation PRIVATE RND_EXPECT_COMPILE_ERROR)
+	add_test(NAME ConstexprContractViolationFailsToCompile
+		COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target cpp_prngs_constexpr_contract_violation --config $<CONFIG>)
+	set_tests_properties(ConstexprContractViolationFailsToCompile PROPERTIES WILL_FAIL TRUE)
 endif()

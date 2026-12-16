@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
-#include <assert.h>
+#include "../detail/contract.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
   SmallFast32 PRNG - a modern C++ 32-bit two-rotate implementation of Jenkins Small Fast PRNG.
@@ -38,7 +38,7 @@ public:
 
 	constexpr SmallFast32(state_type state, Direct) noexcept
 		: a(state.a), b(state.b), c(state.c), d(state.d){
-		assert((a | b | c | d) != 0 && "SmallFast32 all-zero state is invalid");
+		RND_DETAIL_REQUIRE((a | b | c | d) != 0, "SmallFast32 all-zero state is invalid");
 	}
 
 	public:
