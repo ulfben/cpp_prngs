@@ -298,34 +298,33 @@ Methods are templates or inline functions, so unused features do not add code to
 
 ## Performance Benchmarks
 
-The [benchmark suite](benchmarks/) uses [Quick Bench](https://quick-bench.com/) to measure three representative workloads:
+The [benchmark suite](benchmarks/) runs in [Compiler Explorer](https://godbolt.org/)'s benchmark pane (GCC 16.2, `-std=c++23 -O2`) and compares the fastest engines with the C and C++ standard-library alternatives in three workloads:
 
-- [Raw engine throughput](https://quick-bench.com/q/L2igH6P-IVdiwrTdVpuEzkzoH5Q) using `next()`.
-- [Bounded integer generation](https://quick-bench.com/q/6hjHn7fpVdaEmp37BcsXyW4A3K4) using `Random<E>::next(bound)`.
-- [Bounded floating-point generation](https://quick-bench.com/q/GP9Zfw7YOaXteDOztQ_P2kYnmoY) using `Random<E>::between(lo, hi)`.
+- [Raw engine throughput](https://godbolt.org/z/MKfz1r1d1) using `next()`.
+- [Bounded integer generation](https://godbolt.org/z/b76aa87q5) using `Random<E>::next(bound)`.
+- [Bounded floating-point generation](https://godbolt.org/z/vqj89PanE) using `Random<E>::between(lo, hi)`.
 
-The bounded benchmarks exercise the public `Random<E>` interface and compare it with equivalent C and C++ standard-library approaches. Lower bars are faster.
+Lower bars are faster.
 
 ### Engine throughput
 
 Generating raw random numbers using `next()`:
 
-![Engine throughput benchmark](benchmarks/results/engine-comparison-2026-08.png)
+![Engine throughput benchmark](benchmarks/results/engine-comparison-2026-12.png)
 
-All of the included engines substantially outperform the standard-library generators in this benchmark.
+Every engine shown substantially outperforms the standard-library generators in this benchmark.
 
 ### Bounded integers
 
 Generating random integers in `[0, bound)` using `Random<E>::next(bound)`:
 
-![Bounded integer benchmark](benchmarks/results/random-bounded-integer-2026-08.png)
+![Bounded integer benchmark](benchmarks/results/random-bounded-integer-2026-12.png)
 
 ### Bounded floating-point values
 
 Generating random floats in `[lo, hi)` using `Random<E>::between(lo, hi)`:
 
-![Bounded floating-point benchmark](benchmarks/results/random-bounded-float-2026-08.png)
-
+![Bounded floating-point benchmark](benchmarks/results/random-bounded-float-2026-12.png)
 
 The bounded benchmarks show that the convenience provided by `Random<E>` does not come at the expense of performance. QuarkBurst64, RomuDuoJr, and Konadare192 are currently the fastest engines in these comparisons.
 
