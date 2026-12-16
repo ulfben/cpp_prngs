@@ -170,6 +170,9 @@ The same seed gives the same sequence on every platform, and the seed handling i
 In game development determinism is often what you want - for procedural generation, tests, or replays. For that, use a fixed number, or turn a name into a seed with `rnd::seed::from_text`:
 
 ```cpp
+#include <rnd/engines/romuduojr.hpp>
+#include <rnd/engines/small_fast32.hpp>
+#include <rnd/engines/xoshiro256ss.hpp>
 #include <rnd/random.hpp>
 #include <rnd/seeding.hpp>
 
