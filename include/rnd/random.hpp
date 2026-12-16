@@ -290,10 +290,15 @@ namespace rnd {
 		}
 
 		// Real in [lo, hi). between(x, x) returns x.
+		//
+		// Even though normalized() is below 1, rounding can land the result on
+		// exactly hi when the range is small next to the size of its numbers,
+		// such as between(1000.0f, 1000.5f). Those rare draws return lo instead.
 		template <class F, detail::enable_if_t<detail::supported_float<F>, int> = 0>
 		RND_DETAIL_FLOAT_CONSTEXPR F between(F lo, F hi) noexcept{
 			RND_DETAIL_REQUIRE(lo <= hi, "Random::between(lo, hi): inverted range or NaN.");
-			return lo + (hi - lo) * normalized<F>();
+			const F value = lo + (hi - lo) * normalized<F>();
+			return value == hi ? lo : value; // Rounding can land on hi.
 		}
 
 		// --- probability/distributions ---
