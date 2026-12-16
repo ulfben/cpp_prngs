@@ -11,6 +11,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <algorithm>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -856,6 +857,47 @@ TYPED_TEST(RandomTypedTest, CollectionHelpersReturnValidMutableAndConstElements)
     }
 }
 
+template<class Rng, class Bound, class = void>
+struct accepts_bound : std::false_type{};
+
+template<class Rng, class Bound>
+struct accepts_bound<Rng, Bound, std::void_t<decltype(std::declval<Rng&>().next(std::declval<Bound>()))>> : std::true_type{};
+
+TEST(RandomBoundaryTest, SignedBoundsAreNeverNarrowed){
+    rnd::Random<SmallFast8> rng{42};
+
+    // The result has the bound's own type.
+    static_assert(std::is_same_v<decltype(rng.next(300)), int>);
+    static_assert(std::is_same_v<decltype(rng(300)), int>);
+    static_assert(std::is_same_v<decltype(rng.next(std::int8_t{100})), std::int8_t>);
+    static_assert(std::is_same_v<decltype(rng.next(std::int64_t{100})), std::int64_t>);
+
+    // Bounds are never converted, so types that aren't fixed-width integers don't compile.
+    using Rng = rnd::Random<SmallFast8>;
+    static_assert(accepts_bound<Rng, int>::value);
+    static_assert(!accepts_bound<Rng, double>::value);
+    static_assert(!accepts_bound<Rng, bool>::value);
+    static_assert(!accepts_bound<Rng, char>::value);
+
+    // 300 used to become uint8_t{44} on an 8-bit engine.
+    int largest = 0;
+    for(int i = 0; i < 4096; ++i){
+        const int value = rng.next(300);
+        EXPECT_GE(value, 0);
+        EXPECT_LT(value, 300);
+        largest = std::max(largest, value);
+        EXPECT_LT(rng.next(std::int8_t{100}), std::int8_t{100});
+    }
+    EXPECT_GE(largest, 256);
+
+    // Signed and unsigned bounds give the same values.
+    rnd::Random<RomuDuoJr> a{7};
+    rnd::Random<RomuDuoJr> b{7};
+    for(int i = 0; i < 100; ++i){
+        EXPECT_EQ(a.next(1000), static_cast<int>(b.next(1000u)));
+    }
+}
+
 TEST(RandomBoundaryTest, NarrowEngineSupportsWiderIntegerRequestsAndCollections){
     using Rng = rnd::Random<SmallFast8>;
     Rng rng{std::uint8_t{123}};
@@ -1088,6 +1130,8 @@ TEST(ContractViolationDeathTest, InvalidArgumentsStopTheProgram){
     const std::uint8_t zero_weights[]{0, 0, 0};
 
     EXPECT_DEATH((void) rng.next(0u), "");
+    EXPECT_DEATH((void) rng.next(0), "");
+    EXPECT_DEATH((void) rng.next(-1), "");
     EXPECT_DEATH((void) rng.next(std::uint64_t{0}), "");
     EXPECT_DEATH((void) rng.bits(0), "");
     EXPECT_DEATH((void) rng.bits<std::uint8_t>(9), "");

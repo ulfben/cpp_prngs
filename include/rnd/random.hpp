@@ -185,34 +185,32 @@ namespace rnd {
 
 		// --- integers ---
 
-		// Produce [0, bound) using Lemire's multiply-high range reduction with its
-		// rejection step. The rejection is necessary for non-power-of-two bounds:
-		// multiply-high alone maps some source values to one result more often than
-		// others, which is especially visible for narrow engines. This overload keeps
-		// the engine's native result type and therefore remains the cheap raw-width
-		// path.
+		// Produce [0, bound) and return it as the bound's own type, so next(6)
+		// gives an int and next(6u) an unsigned. Bounds are never converted to
+		// another type on the way in: a conversion could silently shrink a bound
+		// (300 becomes 44 in a uint8_t) or turn -1 into a huge positive one.
+		// Instead, a zero or negative bound fails the check below, and a type
+		// that isn't a fixed-width integer doesn't compile.
+		//
+		// Uses Lemire's multiply-high range reduction with its rejection step.
+		// The rejection is necessary for non-power-of-two bounds: multiply-high
+		// alone maps some source values to one result more often than others,
+		// which is especially visible for narrow engines. The reduction width
+		// depends only on bound and the engine (see reduction_bits()), so a wider
+		// type does not force unnecessarily wide gathering.
 		// See: https://lemire.me/blog/2016/06/27/a-fast-alternative-to-the-modulo-reduction/
 		// The nearly-divisionless fast/slow-path arrangement is Lemire's runtime
 		// algorithm. Finch's explanation is relevant to the constant-bound
 		// specialization below: https://dotat.at/@/2025-03-05-lemire-inline.html
-		constexpr result_type next(result_type bound) noexcept{
+		template <class I, detail::enable_if_t<detail::supported_integer<I>, int> = 0>
+		constexpr I next(I bound) noexcept{
 			RND_DETAIL_REQUIRE(bound > 0, "Random::next(bound): bound must be positive.");
-			return runtime_bounded_next(bound);
+			using U = detail::unsigned_t<I>;
+			return static_cast<I>(runtime_bounded_next(static_cast<U>(bound)));
 		}
 
-		constexpr result_type operator()(result_type bound) noexcept{ return next(bound); }
-
-		// Produce [0, bound) and return it as U. The reduction width depends only
-		// on bound and the engine (see reduction_bits()), so a wider U does not
-		// force unnecessarily wide gathering.
-		template <class U, detail::enable_if_t<detail::supported_uint<U>, int> = 0>
-		constexpr U next(U bound) noexcept{
-			RND_DETAIL_REQUIRE(bound > 0, "Random::next(bound): bound must be positive.");
-			return runtime_bounded_next(bound);
-		}
-
-		template <class U, detail::enable_if_t<detail::supported_uint<U>, int> = 0>
-		constexpr U operator()(U bound) noexcept{ return next(bound); }
+		template <class I, detail::enable_if_t<detail::supported_integer<I>, int> = 0>
+		constexpr I operator()(I bound) noexcept{ return next(bound); }
 
 		// Bounded generation with a bound known at compile time and an optional result type.
 		// This lets the compiler specialize for Bound: 1 needs no random draw, powers of two
