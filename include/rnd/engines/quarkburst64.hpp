@@ -1,5 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
+#include "../detail/splitmix64.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 /*
@@ -39,14 +40,6 @@ class QuarkBurst64 final{
     constexpr QuarkBurst64(u64 a, u64 b, u64 c, Direct) noexcept
         : a_(a), b_(b), c_(c){}
 
-    static constexpr u64 splitmix64(u64& state) noexcept{
-        state += 0x9E3779B97F4A7C15ULL;
-        u64 value = state;
-        value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9ULL;
-        value = (value ^ (value >> 27)) * 0x94D049BB133111EBULL;
-        return value ^ (value >> 31);
-    }
-
 public:
     using result_type = u64;
     using seed_type = u64;
@@ -60,9 +53,9 @@ public:
         : QuarkBurst64(DEFAULT_SEED){}
 
     explicit constexpr QuarkBurst64(seed_type seed_value) noexcept{
-        a_ = splitmix64(seed_value);
-        b_ = splitmix64(seed_value);
-        c_ = splitmix64(seed_value);
+        a_ = detail::splitmix64(seed_value);
+        b_ = detail::splitmix64(seed_value);
+        c_ = detail::splitmix64(seed_value);
 
         // Diffuse the expanded seed before exposing the first result.
         discard(3);
