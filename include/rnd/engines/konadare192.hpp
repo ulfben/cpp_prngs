@@ -6,7 +6,8 @@
 /*
  * konadare192.hpp - a minimal header-only C++ port of Pelle Evensen's "konadare192px++" PRNG,
  * adapted for value semantics and API consistency with Xoshiro256, PCG32, SmallFast etc.
- * Original code: https://github.com/pellevensen/PReenactiNG
+ * Original code: Pelle Evensen's PReenactiNG repository (private); used under
+ * the Apache License 2.0 with his permission.
  *
  * Significant changes:
  *   - Ported to single-file, idiomatic, header-only C++

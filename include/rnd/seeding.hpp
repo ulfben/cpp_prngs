@@ -34,8 +34,10 @@
 */
 namespace rnd::seed {
 
-	// xNASAM mixing function by Pelle Evensen (2020).
+	// xNASAM mixing function, based on Pelle Evensen's NASAM.
 	// https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html
+	// Copyright 2020 Pelle Evensen. Licensed under the Apache License 2.0;
+	// see LICENSE.md.
 	//
 	// Strong mixer intended for seeding and stream derivation.
 	// Compared to classic Murmur/SplitMix-style finalizers (including moremur),

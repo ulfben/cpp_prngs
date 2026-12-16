@@ -134,7 +134,7 @@ These are the normal choices for desktop applications and other targets with eff
 | [`Sirius64`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/sirius64.hpp) | 64 bits | 8 bytes | C++ port of [Matteo Zapparoli’s Sirius64](https://github.com/matteo65/Sirius64). All seeds share one 2<sup>64</sup>-long cycle: every 64-bit seed, including zero, picks a starting position on it directly. `discard(n)` takes constant time. |
 | [`RomuDuoJr`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/romuduojr.hpp) | 64 bits | 16 bytes | C++ port of [Mark Overton’s RomuDuoJr](https://romu-random.org/). Winner of Rhet Butler’s [RNG Battle Royale (2020)](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/). |
 | [`QuarkBurst64`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/quarkburst64.hpp) | 64 bits | 24 bytes | C++ port of [Eightomic’s quarkburst1x64](https://github.com/eightomic/quarkburst), previously published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c). |
-| [`Konadare192`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/konadare192.hpp) | 64 bits | 24 bytes | C++ port of [Pelle Evensen's konadare192px++](https://github.com/pellevensen/PReenactiNG). |
+| [`Konadare192`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/konadare192.hpp) | 64 bits | 24 bytes | C++ port of [Pelle Evensen's](https://mostlymangling.blogspot.com/) konadare192px++. |
 | [`SmallFast64`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast64.hpp) | 64 bits | 32 bytes | A 64-bit three-rotate [Small Fast](https://burtleburtle.net/bob/rand/smallprng.html) implementation, using rotates (7, 13, 37). |
 | [`Xoshiro256SS`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/xoshiro256ss.hpp) | 64 bits | 32 bytes | C++ port of David Blackman and Sebastiano Vigna's [xoshiro256\*\* 1.0](https://prng.di.unimi.it/) generator. |
 
@@ -487,8 +487,8 @@ This project includes, or is based on, the following PRNG engines and reference 
 - **xoshiro256\*\***: Based on David Blackman & Sebastiano Vigna’s reference code ([public domain](https://prng.di.unimi.it/xoshiro256starstar.c)).
 - **splitmix64**: By Sebastiano Vigna ([public domain](https://prng.di.unimi.it/splitmix64.c)).
 - **PCG32**: Based on M.E. O’Neill’s reference implementation ([Apache License 2.0](https://github.com/imneme/pcg-c-basic/)).
-- **konadare192px++**: By Pelle Evensen ([Apache License 2.0](https://github.com/pellevensen/PReenactiNG)).
-- **xNASAM** mixer used by `rnd::seed`: By [Pelle Evensen](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html).
+- **konadare192px++**: By [Pelle Evensen](https://mostlymangling.blogspot.com/) ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+- **xNASAM** mixer used by `rnd::seed`: Based on Pelle Evensen's [NASAM](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html) ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
 
 Where applicable, copyright and license information is included in the header of each source file.
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
+#include "../detail/splitmix64.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 #include "../detail/contract.hpp"
 
@@ -24,13 +25,6 @@ class Xoshiro256SS final{
 	u64 s[4]{};
 	struct Direct final{};
 
-	static constexpr u64 splitmix64(u64& x) noexcept{
-		x += 0x9E3779B97F4A7C15ULL; // golden ratio increment
-		u64 z = x;
-		z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-		z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-		return z ^ (z >> 31);
-	}
 	
 	//private constructor to allow factory function from_state() to bypass the seeding routines.
 	constexpr Xoshiro256SS(u64 s0, u64 s1, u64 s2, u64 s3, Direct) noexcept
@@ -52,10 +46,10 @@ public:
 		: Xoshiro256SS(0xFEEDFACECAFEBEEFuLL){}
 
 	explicit constexpr Xoshiro256SS(seed_type seed) noexcept{		
-		s[0] = splitmix64(seed);
-		s[1] = splitmix64(seed);
-		s[2] = splitmix64(seed);
-		s[3] = splitmix64(seed);
+		s[0] = detail::splitmix64(seed);
+		s[1] = detail::splitmix64(seed);
+		s[2] = detail::splitmix64(seed);
+		s[3] = detail::splitmix64(seed);
 
 		if((s[0] | s[1] | s[2] | s[3]) == 0){
 			s[0] = 0xFEEDFACECAFEBEEFuLL; //all-zero state is invalid for xoshiro
