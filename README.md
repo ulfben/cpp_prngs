@@ -215,7 +215,7 @@ Each engine's header explains how it uses the seed.
 
 ## Random API
 
-[`rnd/random.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/random.hpp) exposes `rnd::Random<E>` on every supported target.
+[`rnd/random.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/random.hpp) exposes `rnd::Random<E>` on every supported target. For why it is built the way it is, compared with a compact 52-line alternative, see [Inside `Random<>`](docs/inside-random.md).
 
 ### Construction and engine state
 
