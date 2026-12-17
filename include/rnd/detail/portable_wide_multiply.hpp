@@ -12,8 +12,9 @@ namespace rnd{
 		};
 
 		// Portable 64x64 -> 128-bit multiplication using four 32-bit limbs.
-		// Used where the compiler has no native 128-bit product (32-bit targets, AVR),
-		// and during constant evaluation on MSVC, whose intrinsics only run at runtime.
+		// Used where the compiler has no native 128-bit product (32-bit targets, AVR,
+		// MSVC before VS 2019 16.5), and during constant evaluation on MSVC, whose
+		// intrinsics only run at runtime.
 		[[nodiscard]] constexpr u128_parts mul64_to_128_parts_portable(uint64_t a, uint64_t b) noexcept{
 			const uint64_t a0 = static_cast<uint32_t>(a);
 			const uint64_t a1 = a >> 32;
@@ -42,18 +43,21 @@ namespace rnd{
 			// __uint128_t is the same type as unsigned __int128 but doesn't trip -Wpedantic.
 			const __uint128_t product = static_cast<__uint128_t>(a) * b;
 			return {static_cast<uint64_t>(product), static_cast<uint64_t>(product >> 64)};
-#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
+#elif defined(_MSC_VER) && _MSC_VER >= 1925 && (defined(_M_X64) || defined(_M_ARM64))
 			// MSVC's intrinsics can't run at compile time. __builtin_is_constant_evaluated()
 			// is the check that also works in C++17 mode, unlike std::is_constant_evaluated().
+			// It arrived in VS 2019 16.5 (_MSC_VER 1925); older toolsets use the portable code.
 			if(__builtin_is_constant_evaluated()){
 				return mul64_to_128_parts_portable(a, b);
 			}
-#if defined(_M_X64)
+#if defined(_M_ARM64) || defined(_M_ARM64EC)
+			// ARM64EC also defines _M_X64, but there _umul128 calls an external helper
+			// that would add a link dependency, so it takes the ARM64 path.
+			return {a * b, __umulh(a, b)};
+#else
 			uint64_t hi = 0;
 			const uint64_t lo = _umul128(a, b, &hi);
 			return {lo, hi};
-#else
-			return {a * b, __umulh(a, b)};
 #endif
 #else
 			return mul64_to_128_parts_portable(a, b);
