@@ -589,9 +589,9 @@ namespace rnd {
 		}
 
 		// Multiply in the next wider integer type and retain both halves of the
-		// full-width product. A 64-bit engine needs the portable 64x64->128 helper
-		// because __uint128_t is not available on every desktop compiler (notably
-		// MSVC) or on AVR.
+		// full-width product. A 64-bit engine has no wider built-in type, so it uses
+		// the 64x64->128 helper, which uses the CPU's native wide multiply where the
+		// compiler exposes it and portable 32-bit arithmetic elsewhere (e.g. AVR).
 		template <class U>
 		static constexpr detail::u128_parts multiply_parts(U value, U bound) noexcept{
 			if constexpr(sizeof(U) == 1){

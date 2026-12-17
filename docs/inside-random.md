@@ -199,7 +199,7 @@ error C3861: '__umulh': identifier not found
 
 Compiling it for an Arduino fails the same way.
 
-`Random<>` uses a [portable 64 × 64 → 128-bit multiply](../include/rnd/detail/portable_wide_multiply.hpp) built from four 32-bit products. It works on every compiler and at compile time, and thanks to the reduction widths above, it's only needed for very large bounds.
+`Random<>`'s [64 × 64 → 128-bit multiply](../include/rnd/detail/portable_wide_multiply.hpp) uses the same native instructions where the compiler offers them: the 128-bit type on GCC and Clang, and `_umul128` or `__umulh` on 64-bit MSVC. Everywhere else, including 32-bit targets and AVR, it falls back to a portable version built from four 32-bit products. MSVC's intrinsics can't run at compile time, so there it uses the portable version during constant evaluation. Every path computes the exact product, so the results are the same everywhere, and thanks to the reduction widths above, it's only needed for very large bounds.
 
 ## What `Random<>` adds
 
