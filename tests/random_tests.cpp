@@ -386,6 +386,33 @@ TYPED_TEST(RandomTypedTest, BetweenProducesExclusiveRange){
     }
 }
 
+// The constexpr path is covered by the static_asserts in wide_multiply_validation.hpp.
+// This checks the runtime path, which uses native instructions where available,
+// against the portable reference.
+TEST(WideMultiplyTest, RuntimeProductMatchesPortableReference){
+    constexpr std::uint64_t max = std::numeric_limits<std::uint64_t>::max();
+    constexpr std::uint64_t edges[] = {
+        0, 1, 2, 3,
+        0xFFFF'FFFEull, 0xFFFF'FFFFull, 0x1'0000'0000ull, 0x1'0000'0001ull,
+        0xFFFF'FFFF'0000'0000ull, 0x8000'0000'0000'0000ull,
+        max - 1, max};
+    const auto expect_same = [](std::uint64_t a, std::uint64_t b){
+        const auto native = rnd::detail::mul64_to_128_parts(a, b);
+        const auto portable = rnd::detail::mul64_to_128_parts_portable(a, b);
+        EXPECT_EQ(native.lo, portable.lo) << a << " * " << b;
+        EXPECT_EQ(native.hi, portable.hi) << a << " * " << b;
+    };
+    for(const auto a : edges){
+        for(const auto b : edges){
+            expect_same(a, b);
+        }
+    }
+    rnd::Random<SmallFast64> rng{uint64_t{0x9e3779b97f4a7c15}};
+    for(int i = 0; i < 10000; ++i){
+        expect_same(rng.next(), rng.next());
+    }
+}
+
 TEST(RandomBoundaryTest, BetweenHandlesWideSignedIntRanges){
     rnd::Random<SmallFast32> rng{};
     constexpr auto min = std::numeric_limits<std::int32_t>::min();
