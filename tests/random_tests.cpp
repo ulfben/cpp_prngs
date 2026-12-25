@@ -180,6 +180,7 @@ static_assert(engineStateApiIsConstexpr<SmallFast64>());
 static_assert(engineStateApiIsConstexpr<Xoshiro256SS>());
 static_assert(engineStateApiIsConstexpr<QuarkBurst64>());
 static_assert(engineStateApiIsConstexpr<Sirius64>());
+static_assert(engineStateApiIsConstexpr<Mx3h>());
 
 consteval bool weightedHelpersAreConstexpr(){
     rnd::Random<PCG32> rng{123u};
@@ -206,7 +207,8 @@ using EnginesUnderTest = ::testing::Types<
     SmallFast64,
     Xoshiro256SS,
     QuarkBurst64,
-    Sirius64
+    Sirius64,
+    Mx3h
 >;
 
 TYPED_TEST_SUITE(RandomTypedTest, EnginesUnderTest);
@@ -1269,7 +1271,7 @@ class UnifiedSeedTest : public ::testing::Test{};
 
 using UnifiedSeedEngines = ::testing::Types<
     SmallFast8, SmallFast16, SmallFast32, SmallFast64, PCG32,
-    RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Xoshiro256SS>;
+    RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Mx3h, Xoshiro256SS>;
 TYPED_TEST_SUITE(UnifiedSeedTest, UnifiedSeedEngines);
 
 TYPED_TEST(UnifiedSeedTest, EqualSeedsGiveEqualStateAcrossWidthsAndPaths){
@@ -1366,7 +1368,8 @@ using Engines64Bit = ::testing::Types<
     SmallFast64,
     Xoshiro256SS,
     QuarkBurst64,
-    Sirius64
+    Sirius64,
+    Mx3h
 >;
 
 template<class Engine>

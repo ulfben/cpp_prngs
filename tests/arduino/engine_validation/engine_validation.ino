@@ -64,13 +64,14 @@ void setup(){
 	auto quarkburst = make_seeded<QuarkBurst64>();
 	auto romu = make_seeded<RomuDuoJr>();
 	auto sirius = make_seeded<Sirius64>();
+	auto mx3h = make_seeded<Mx3h>();
 	auto small_fast_8 = make_seeded<SmallFast8>();
 	auto small_fast_16 = make_seeded<SmallFast16>();
 	auto small_fast_32 = make_seeded<SmallFast32>();
 	auto small_fast_64 = make_seeded<SmallFast64>();
 	auto xoshiro = make_seeded<Xoshiro256SS>();
 
-	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^ sirius() ^
+	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^ sirius() ^ mx3h() ^
 		small_fast_8() ^ small_fast_16() ^ small_fast_32() ^ small_fast_64() ^
 		xoshiro();
 
