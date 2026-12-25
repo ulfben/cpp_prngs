@@ -1,5 +1,4 @@
 #pragma once
-#include "detail/bit_operations.hpp"
 #include <stddef.h>
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
@@ -20,13 +19,8 @@
   The same text gives the same seed on every platform, at compile time and at
   runtime.
 
-  This is a hash, not a source of randomness. For a different game on every
-  run, seed from std::random_device or another entropy source instead.
-
-  Restored from this repository's own includes/seeding.hpp (last revised in
-  commit 25deb4a, removed in 3159178), trimmed to the deterministic parts and
-  made to work without <string_view> on AVR. Seeds computed with the earlier
-  seed::from_text are unchanged.
+  For a different game on every run, seed from std::random_device or another
+  entropy source instead.
 
   C++ implementation by Ulf Benjaminsson, 2025-2026.
   Licensed under the MIT License. See LICENSE.md for details.
@@ -34,30 +28,55 @@
 */
 namespace rnd::seed {
 
-	// xNASAM mixing function, based on Pelle Evensen's NASAM.
-	// https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html
-	// Copyright 2020 Pelle Evensen. Licensed under the Apache License 2.0;
-	// see LICENSE.md.
-	//
-	// Strong mixer intended for seeding and stream derivation.
-	// Compared to classic Murmur/SplitMix-style finalizers (including moremur),
-	// xNASAM uses a NASAM-style (rotate/xor/multiply) structure which provides
-	// stronger diffusion and fewer detectable correlations in permutation tests.
-	//
-	// The extra parameter `c` acts as a domain-separation key
-	// allowing independent derivations (e.g. seeding vs. split streams) without
-	// introducing simple linear offsets between streams. `c` must be non-zero.
-	[[nodiscard]] constexpr uint64_t xnasam(uint64_t x, uint64_t c = 0x534545442D3031ULL) noexcept{
-		x ^= c;
-		x ^= rnd::detail::rotr(x, 25) ^ rnd::detail::rotr(x, 47);
-		x *= 0x9E6C63D0676A9A99ULL;
-		x ^= (x >> 23) ^ (x >> 51);
-		x *= 0x9E6D62D06F6A9A9BULL;
-		x ^= (x >> 23) ^ (x >> 51);
-		return x;
+	/*
+	  mx3h - a bijective 64-bit mixer, particularly useful for mixing regular
+	  inputs such as sequential seeds.
+
+	  Based on Jon Maiga's mx3 (CC0): https://github.com/jonmaiga/mx3
+
+	  Maiga spent much of 2020 exploring how to empirically find good bit mixers,
+	  searching billions of candidate programs and tuning their constants:
+	  https://jonkagstrom.com/bit-mixer-construction/index.html
+	  https://jonkagstrom.com/tuning-bit-mixers/index.html
+
+	  His experiments suggested that three rounds of multiplication and xor-shift
+	  (hence "mx3") offered excellent statistical quality without being
+	  particularly sensitive to the choice of multiplier:
+	  https://jonkagstrom.com/mx3/index.html
+	  https://jonkagstrom.com/tuning-murmur3/index.html
+
+	  Pelle Evensen got in touch with Maiga and introduced him to his more
+	  demanding RRC (Rotate, Reverse, Complement) test, which exposed weaknesses
+	  in the original mx3. Maiga addressed these by adding an initial xor-shift
+	  and retuning the shift distances for revision 2:
+	  https://jonkagstrom.com/mx3/mx3_rev2.html
+
+	  Evensen went on to develop the mx3h variant implemented here, simplifying
+	  the shifts and choosing a memorable multiplier (nineteen ones in decimal).
+	  Used with his permission:
+	  https://mostlymangling.blogspot.com/
+
+	               shifts          multiplier (hex)    multiplier (dec)
+	  mx3 rev 2    32, 29, 32, 29  0xbea225f9eb34556d  13736583568756594029
+	  mx3h         32, 32, 32, 32  0x0f6b75ab2bc471c7   1111111111111111111
+
+	  Shifting by 32, according to Evensen's testing, is often faster in practice
+	  across many architectures where it amounts to moving whole words or bytes.
+
+	  Note: Maiga's published statistical results are for mx3, not mx3h!
+	*/
+	inline constexpr uint64_t mx3h_multiplier = 1111111111111111111ULL;
+
+	[[nodiscard]] constexpr uint64_t mx3h(uint64_t x) noexcept{
+		// The loop compiles smaller than the unrolled form on AVR, thanks to better register use.
+		for(int i = 0; i < 3; ++i){
+			x ^= x >> 32;
+			x *= mx3h_multiplier;
+		}
+		return x ^ (x >> 32);
 	}
 
-	// FNV1a for string hashing, finished with xNASAM so that similar texts
+	// FNV1a for string hashing, finished with mx3h so that similar texts
 	// ("level1", "level2") give unrelated seeds. Bytes are hashed as unsigned
 	// char, so the result does not depend on whether char is signed.
 	[[nodiscard]] constexpr uint64_t from_text(const char* text, size_t length) noexcept{
@@ -66,7 +85,7 @@ namespace rnd::seed {
 			hash ^= static_cast<uint64_t>(static_cast<unsigned char>(text[i]));
 			hash *= 1099511628211ULL;
 		}
-		return xnasam(hash);
+		return mx3h(hash);
 	}
 
 	// String literals and other char arrays. A terminating '\0' is not hashed,

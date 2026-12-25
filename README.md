@@ -188,7 +188,7 @@ rnd::Random<rnd::SmallFast32> weather{rnd::seed::from_text("weather")};
 rnd::Random<rnd::RomuDuoJr> run{rnd::seed::from_text(player_phrase)};
 ```
 
-`from_text` is a hash ([FNV-1a](http://www.isthe.com/chongo/tech/comp/fnv/) finished with Pelle Evensen's [xNASAM](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html) mixer), so similar names like `"level1"` and `"level2"` give well-mixed seeds. It works on AVR too.
+`from_text` is a hash ([FNV-1a](http://www.isthe.com/chongo/tech/comp/fnv/) finished with Pelle Evensen's [mx3h](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/seeding.hpp) mixer), so similar names like `"level1"` and `"level2"` give well-mixed seeds. It works on AVR too.
 
 When you want a *different* sequence each run, seed from an entropy source instead. `std::random_device` is typically backed by the operating system and [works fine on most platforms](https://codingnest.com/generating-random-numbers-using-c-standard-library-the-problems/):
 
@@ -489,7 +489,7 @@ This project includes, or is based on, the following PRNG engines and reference 
 - **splitmix64**: By Sebastiano Vigna ([public domain](https://prng.di.unimi.it/splitmix64.c)).
 - **PCG32**: Based on M.E. O’Neill’s reference implementation ([Apache License 2.0](https://github.com/imneme/pcg-c-basic/)).
 - **konadare192px++**: By [Pelle Evensen](https://mostlymangling.blogspot.com/) ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
-- **xNASAM** mixer used by `rnd::seed`: Based on Pelle Evensen's [NASAM](https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html) ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+- **mx3h** mixer used by `rnd::seed` and the `Mx3h` engine: By [Pelle Evensen](https://mostlymangling.blogspot.com/), used with permission. A variant of Jon Maiga's [mx3](https://github.com/jonmaiga/mx3) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
 
 Where applicable, copyright and license information is included in the header of each source file.
 

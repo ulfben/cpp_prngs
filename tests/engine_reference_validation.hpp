@@ -1,5 +1,6 @@
 #pragma once
 #include <rnd/engines/konadare192.hpp>
+#include <rnd/engines/mx3h.hpp>
 #include <rnd/engines/pcg32.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
@@ -61,6 +62,7 @@ namespace rnd::detail::validation {
 	static_assert(state_api_round_trip<Xoshiro256SS>());
 	static_assert(state_api_round_trip<QuarkBurst64>());
 	static_assert(state_api_round_trip<Sirius64>());
+	static_assert(state_api_round_trip<Mx3h>());
 
 	constexpr fixed_array<uint32_t, 6> pcg32_reference{{
 		0xa15c02b7, 0x7b47f409, 0xba1d3330,
@@ -97,6 +99,16 @@ namespace rnd::detail::validation {
 		Sirius64 rng{0};
 		rng.discard(UINT64_MAX);
 		return rng.next() == 0 && rng.state().state == 0;
+	}());
+
+	// Mx3h: skipping 2^64 - 1 draws leaves one step to the initial state.
+	static_assert([]{
+		const Mx3h start{0};
+		Mx3h rng = start;
+		rng.discard(UINT64_MAX);
+		if(rng == start) return false;
+		(void) rng.next();
+		return rng == start;
 	}());
 
 	// Original RomuDuoJr transition from Mark Overton's 2020 reference code.
