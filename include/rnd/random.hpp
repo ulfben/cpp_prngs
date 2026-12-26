@@ -120,7 +120,7 @@ namespace rnd {
 			if constexpr(N <= value_bits){
 				return take_high_bits<T>(next(), N);
 			}else{
-				return gather_high_bits<T>(N);
+				return gather_high_bits<T, N>();
 			}
 		}
 
@@ -485,7 +485,7 @@ namespace rnd {
 			return static_cast<T>(value >> (value_bits - n)) & low_bits_mask<T>(n);
 		}
 
-		// Fill T one engine-width chunk at a time.
+		// Fill T one engine-width chunk at a time, for a bit count known only at runtime.
 		template <class T>
 		constexpr T gather_high_bits(unsigned n) noexcept{
 			assert(value_bits < n && n <= detail::bit_width<T>());
@@ -504,6 +504,31 @@ namespace rnd {
 
 			// When n == detail::bit_width<T>(), low_bits_mask() returns all ones.
 			return static_cast<T>(result & low_bits_mask<T>(n));
+		}
+
+		// The same, for a bit count known at compile time. Same draws, same result.
+		//
+		// The loop above is simpler and would work here too, but it measured badly
+		// on hardware. Its shift distance changes every round, and AVR can only
+		// shift one bit at a time, so each shift becomes a loop of its own. Here
+		// every distance is a constant, and the compiler can move whole bytes.
+		//
+		// SmallFast8 on an ATmega32U4 at 16 MHz:  loop    constant shifts
+		//   bits<32>()                            68 us   11 us
+		//   normalized<float>()                   70 us   21 us
+		template <class T, unsigned N, unsigned Filled = 0>
+		constexpr T gather_high_bits() noexcept{
+			static_assert(Filled < N && N <= detail::bit_width<T>());
+			constexpr unsigned remaining = N - Filled;
+			constexpr unsigned take = remaining < value_bits ? remaining : value_bits;
+
+			const T chunk = static_cast<T>(next() >> (value_bits - take));
+			const T placed = static_cast<T>(chunk << Filled);
+			if constexpr(take < remaining){
+				return static_cast<T>(placed | gather_high_bits<T, N, Filled + take>());
+			}else{
+				return placed;
+			}
 		}
 
 		// Reconstruct a signed value from an unsigned offset without converting an
@@ -624,7 +649,7 @@ namespace rnd {
 			}else if constexpr(target_bits < value_bits){
 				return take_high_bits<U>(next(), target_bits);
 			}else{
-				return gather_high_bits<U>(target_bits);
+				return gather_high_bits<U, target_bits>();
 			}
 		}
 
