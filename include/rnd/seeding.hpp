@@ -52,20 +52,19 @@ namespace rnd::seed {
 	  https://jonkagstrom.com/mx3/mx3_rev2.html
 
 	  Evensen went on to develop the mx3h variant implemented here, simplifying
-	  the shifts and choosing a memorable multiplier (nineteen ones in decimal).
-	  Used with his permission:
+	  the shifts. The multiplier is the one from mx3. Used with his permission:
 	  https://mostlymangling.blogspot.com/
 
-	               shifts          multiplier (hex)    multiplier (dec)
-	  mx3 rev 2    32, 29, 32, 29  0xbea225f9eb34556d  13736583568756594029
-	  mx3h         32, 32, 32, 32  0x0f6b75ab2bc471c7   1111111111111111111
+	               shifts
+	  mx3 rev 2    32, 29, 32, 29
+	  mx3h         32, 32, 32, 32
 
 	  Shifting by 32, according to Evensen's testing, is often faster in practice
 	  across many architectures where it amounts to moving whole words or bytes.
 
 	  Note: Maiga's published statistical results are for mx3, not mx3h!
 	*/
-	inline constexpr uint64_t mx3h_multiplier = 1111111111111111111ULL;
+	inline constexpr uint64_t mx3h_multiplier = 0xbea225f9eb34556dULL;
 
 	[[nodiscard]] constexpr uint64_t mx3h(uint64_t x) noexcept{
 		// The loop compiles smaller than the unrolled form on AVR, thanks to better register use.
