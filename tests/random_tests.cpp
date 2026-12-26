@@ -822,6 +822,24 @@ TYPED_TEST(RandomTypedTest, BitsUseHighBitsAndRuntimeMatchesCompileTime){
     EXPECT_EQ((compile_rng.template bits<8, result_type>()), expected);
 }
 
+// bits(n) and bits<N>() gather wide values with separate code, so compare them
+// for every bit count: same value, and same engine state afterwards.
+template <class T, class Rng, std::size_t... Index>
+bool compileTimeBitsMatchRuntime(Rng rng, std::index_sequence<Index...>){
+    Rng other = rng;
+    return ((rng.template bits<Index + 1, T>() == other.template bits<T>(Index + 1) && rng == other) && ...);
+}
+
+TYPED_TEST(RandomTypedTest, RuntimeAndCompileTimeBitsMatchForEveryCount){
+    for(unsigned seed = 0; seed < 100; ++seed){
+        const Random<TypeParam> rng{seed};
+        EXPECT_TRUE(compileTimeBitsMatchRuntime<std::uint8_t>(rng, std::make_index_sequence<8>{}));
+        EXPECT_TRUE(compileTimeBitsMatchRuntime<std::uint16_t>(rng, std::make_index_sequence<16>{}));
+        EXPECT_TRUE(compileTimeBitsMatchRuntime<std::uint32_t>(rng, std::make_index_sequence<32>{}));
+        EXPECT_TRUE(compileTimeBitsMatchRuntime<std::uint64_t>(rng, std::make_index_sequence<64>{}));
+    }
+}
+
 TYPED_TEST(RandomTypedTest, BitsCanFillATypeWiderThanEngineOutput){
     using Rng = rnd::Random<TypeParam>;
     using result_type = typename TypeParam::result_type;
