@@ -75,7 +75,7 @@ If you just want a default, start with `RomuDuoJr` on desktop or `SmallFast16` o
 | [`SmallFast16`](../include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | expected, about 2<sup>63</sup> | fails at 2<sup>47</sup><sup>[1]</sup> | **fails** at 2<sup>35</sup> |
 | [`PCG32`](../include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>45</sup><sup>[2]</sup>; one run fails at 2<sup>46</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
 | [`SmallFast32`](../include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | expected, about 2<sup>126</sup> | no failures to 2<sup>47</sup><sup>[1]</sup> | no failures to 2<sup>40</sup> |
-| [`Mx3h`](../include/rnd/engines/mx3h.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | none found | no failures to 2<sup>42</sup> |
+| [`Mx3h`](../include/rnd/engines/mx3h.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | none found | being retested |
 | [`Sirius64`](../include/rnd/engines/sirius64.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>43</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
 | [`RomuDuoJr`](../include/rnd/engines/romuduojr.hpp) | 64 bits | 16 bytes | expected; no guarantee | no failures to 2<sup>48</sup><sup>[4]</sup> | no failures to 2<sup>40</sup> |
 | [`QuarkBurst64`](../include/rnd/engines/quarkburst64.hpp) | 64 bits | 24 bytes | at least 2<sup>64</sup>, guaranteed | no failures to 2<sup>44</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
@@ -89,7 +89,7 @@ All results are in bytes of output. "No failures to" means the test stopped ther
 
 **Why my numbers for `SmallFast8` and `SmallFast16` are lower.** O'Neill tested them in 2018 with PractRand 0.93. I used 0.96. The check that catches both engines, `mod3n`, was added in 0.94, so her runs couldn't see what mine do. The engines are the same, and so are the constants.
 
-**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. Ten engines passed all four batteries. `SmallFast8` passed only `express`. SmokeRand picks its own random seeds. In PractRand I used 20 seeds for `SmallFast8`, 10 for `SmallFast16` and one for each of the others.
+**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. Ten engines passed all four batteries. `SmallFast8` passed only `express`. SmokeRand picks its own random seeds. In PractRand I used 20 seeds for `SmallFast8`, 10 for `SmallFast16` and one for each of the others. I changed the multiplier in `Mx3h` after these runs, so I'm testing it again.
 
 Sources:
 1. Melissa O'Neill, [Bob Jenkins's Small PRNG Passes PractRand](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html) (2018).
@@ -108,7 +108,7 @@ This is how long a game would have to run to produce that much output, at 100 dr
 | `SmallFast8` | fails at 2<sup>22</sup>–2<sup>24</sup> bytes | 4–17 million | 12–47 minutes |
 | `SmallFast16` | fails at 2<sup>35</sup> bytes | 17 billion | about a month |
 | 32-bit engines | no failures to 2<sup>40</sup> bytes | 275 billion | about 17 months |
-| 64-bit engines | no failures to 2<sup>40</sup> bytes | 137 billion | about 9 months |
+| 64-bit engines except `Mx3h` | no failures to 2<sup>40</sup> bytes | 137 billion | about 9 months |
 
 - **On desktop and consoles,** quality shouldn't decide which engine you pick. All of the 32- and 64-bit engines passed, and they share one interface, so choose by speed. The only practical difference between them, on "normal" hardware, is that some engines can skip ahead (e.g. `discard(n)`) cheaply. That's handy for jumping straight to a known point in a replay or a generated world.
   - `Mx3h`, `Sirius64` and `PCG32` can `discard(n)` any number of draws almost instantly.
@@ -139,7 +139,7 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 A counter, hashed on every draw with [Pelle Evensen's](https://mostlymangling.blogspot.com/) mx3h, a variant of Jon Maiga's [mx3](https://github.com/jonmaiga/mx3). Like `Sirius64`, it has 8 bytes of state, an exact period of 2<sup>64</sup> and an instant `discard(n)`, and every seed is a position on the same cycle.
 
-Every 64-bit value appears exactly once per period, so a full 64-bit draw never repeats. Truly random draws would now and then, and SmokeRand's 64-bit collision test notices after 3 TiB: it expected 24 repeats and found none. That is the only test I've seen it fail. It doesn't affect dice, floats or anything else that uses part of a draw, and it's handy if you want unique 64-bit IDs from a single generator.
+Every 64-bit value appears exactly once per period, so a full 64-bit draw never repeats. Truly random draws would now and then, and SmokeRand's 64-bit collision test notices after 3 TiB: it expected 24 repeats and found none. It doesn't affect dice, floats or anything else that uses part of a draw, and it's handy if you want unique 64-bit IDs from a single generator.
 
 ### Sirius64
 
