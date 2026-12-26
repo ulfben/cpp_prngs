@@ -1354,6 +1354,26 @@ TEST(EngineSpecificRandomTest, PCG32SplitRemainsAnEngineSpecificOperation){
     EXPECT_EQ(a, b);
 }
 
+TEST(EngineSpecificRandomTest, Xoshiro256SSJumpSkips2To128Draws){
+    // Expected state computed separately, by squaring the generator's step matrix 128 times.
+    constexpr auto jumped = []{
+        auto e = Xoshiro256SS::from_state({1, 2, 3, 4});
+        e.jump();
+        return e;
+    }();
+    static_assert(jumped == Xoshiro256SS::from_state({
+        0x8c7a153956b5f3d1ULL, 0x701f1a713401d85eULL, 0x6527f66a65469085ULL, 0x8386b786c4408050ULL}));
+
+    // Jumping and drawing are both just steps along the same cycle, so their order doesn't matter.
+    Xoshiro256SS a{123u};
+    Xoshiro256SS b{123u};
+    a.jump();
+    a.discard(5);
+    b.discard(5);
+    b.jump();
+    EXPECT_EQ(a, b);
+}
+
 // -----------------------------------------------------------------------------
 // Validation: 128-bit multiplication intrinsic vs constexpr fallback
 // -----------------------------------------------------------------------------

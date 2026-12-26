@@ -98,27 +98,29 @@ public:
 		}
 	}
 
-	 /* the jump() function is equivalent to 2^128 calls to next();
-	 it can be used to generate 2^128 non-overlapping subsequences
-	 for parallel computations.
-	 constexpr void jump() noexcept{
-		 constexpr std::array<std::bitset<64>, SEED_COUNT> JUMP{
-			 0x180ec6d33cfd0abaULL, 0xd5a61266f0c9392cULL, 0xa9582618e03fc9aaULL, 0x39abdc4529b1661cULL
-		 };
-		 State temp{0};
-		 for(const auto& bits : JUMP){
-			 for(std::size_t b = 0; b < 64; ++b){
-				 if(bits.test(b)){
-					 temp[0] ^= s[0];
-					 temp[1] ^= s[1];
-					 temp[2] ^= s[2];
-					 temp[3] ^= s[3];
-				 }
-				 next();
-			 }
-		 }
-		 s = temp;
-	 } */
+	// Skips 2^128 draws at once. To give several generators sequences that can't
+	// overlap in practice, copy one generator and jump() once more for each copy.
+	//
+	// next() only shifts, rotates and XORs the state, so any future state is an
+	// XOR of some of the states along the way. The constants say which of the next
+	// 256 states to combine to land exactly 2^128 draws ahead.
+	constexpr void jump() noexcept{
+		constexpr u64 picks[4] = {
+			0x180ec6d33cfd0abaULL, 0xd5a61266f0c9392cULL, 0xa9582618e03fc9aaULL, 0x39abdc4529b1661cULL
+		};
+		u64 sum[4]{};
+		for(int i = 0; i < 256; ++i){
+			if((picks[i / 64] >> (i % 64)) & 1u){
+				for(int k = 0; k < 4; ++k){
+					sum[k] ^= s[k];
+				}
+			}
+			next();
+		}
+		for(int k = 0; k < 4; ++k){
+			s[k] = sum[k];
+		}
+	}
 
 	constexpr bool operator==(const Xoshiro256SS& rhs) const noexcept{
 		return s[0] == rhs.s[0] && s[1] == rhs.s[1] && s[2] == rhs.s[2] && s[3] == rhs.s[3];
