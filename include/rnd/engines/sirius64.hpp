@@ -1,5 +1,6 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
+#include "../detail/splitmix64.hpp"
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 /*
@@ -49,6 +50,10 @@ class Sirius64 final{
 
 	u64 state_;
 
+	struct Direct final{}; // tag for from_state()
+	// Private constructor to let from_state() bypass the seed mixing.
+	constexpr Sirius64(u64 state, Direct) noexcept : state_(state){}
+
 public:
 	using result_type = u64;
 	using seed_type = u64;
@@ -58,22 +63,24 @@ public:
 
 	constexpr Sirius64() noexcept : Sirius64(DEFAULT_SEED){}
 
-	// Every seed, including zero, is already a valid counter state.
-	explicit constexpr Sirius64(seed_type value) noexcept : state_(value){}
+	// Every seed gives a different starting state, and all of them are valid.
+	// The seed is mixed first, because Sirius64 gives related numbers for nearby
+	// states such as 0, 1, 2. Use from_state() to set the counter directly.
+	explicit constexpr Sirius64(seed_type value) noexcept : state_(rnd::detail::splitmix64(value)){}
 
 	constexpr state_type state() const noexcept{
 		return {state_};
 	}
 
 	static constexpr Sirius64 from_state(state_type snapshot) noexcept{
-		return Sirius64{snapshot.state};
+		return Sirius64{snapshot.state, Direct{}};
 	}
 
 	constexpr void seed() noexcept{
 		seed(DEFAULT_SEED);
 	}
 	constexpr void seed(seed_type value) noexcept{
-		state_ = value;
+		*this = Sirius64{value};
 	}
 
 	constexpr result_type next() noexcept{

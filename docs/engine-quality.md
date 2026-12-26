@@ -108,7 +108,7 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 ### Sirius64
 
-[Matteo Zapparoli's generator](https://github.com/matteo65/Sirius64). The state is a single Weyl counter, and every seed is a position on the same 2<sup>64</sup>-long cycle. That makes the period exact and `discard(n)` instant. Two generators with nearby seeds can only overlap if their seeds are within the number of draws you take of each other along that cycle, which is unlikely for well-mixed seeds like those from `from_text`. With 8 bytes of state it is the smallest 64-bit engine here. Some 64-bit values never occur, but SmokeRand's [collision test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) over 173 TiB found as many repeated values as truly random draws would give (the [birthday problem](https://en.wikipedia.org/wiki/Birthday_problem)). The designer also reports no failures in TestU01's BigCrush.
+[Matteo Zapparoli's generator](https://github.com/matteo65/Sirius64). The state is a single Weyl counter, and every seed is a position on the same 2<sup>64</sup>-long cycle. That makes the period exact and `discard(n)` instant. Seeds are mixed first, so even nearby seeds start at unrelated positions, and two generators are unlikely to overlap. With 8 bytes of state it is the smallest 64-bit engine here. Some 64-bit values never occur, but SmokeRand's [collision test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) over 173 TiB found as many repeated values as truly random draws would give (the [birthday problem](https://en.wikipedia.org/wiki/Birthday_problem)). The designer also reports no failures in TestU01's BigCrush.
 
 ### RomuDuoJr
 
