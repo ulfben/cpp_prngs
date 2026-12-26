@@ -1,6 +1,7 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
 #include "../detail/contract.hpp"
+#include "../seeding.hpp" // the mx3h mixer
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 // pcg32.hpp - Minimal PCG32 implementation for C++
@@ -83,11 +84,14 @@ public:
 	}
 
 	//seed and a sequence selection constant (a.k.a. stream id).
+	// Both are mixed into the starting state, because PCG32 otherwise gives related
+	// numbers for nearby seeds or streams, such as 0, 1, 2. The original doesn't do
+	// this, so its sequences differ from these; use from_state() to reproduce them.
 	constexpr void seed(seed_type seed_val, seed_type sequence = DEFAULT_STREAM) noexcept{
 		state_ = 0U;
 		inc = (sequence << 1u) | 1u; //ensure inc is odd
 		(void) next(); //“Warm up” the internal LCG so the first returned bits are mixed.
-		state_ += seed_val;
+		state_ += rnd::seed::mx3h(seed_val + rnd::seed::mx3h(sequence));
 		(void) next();
 	}
 
@@ -111,8 +115,8 @@ public:
 	}
 
 	// Engine-specific stream operation: consume two outputs to derive a PCG32
-	// with a new odd stream selector. This is stronger and more specific than
-	// Random<PCG32>::child(), which only derives a generator from seed material.
+	// with a new seed and stream. Random<PCG32>::child() also consumes two outputs,
+	// but uses them all for the seed and stays on the default stream.
 	constexpr PCG32 split() noexcept{
 		return PCG32{next(), (next() << 1u) | 1u};
 	}

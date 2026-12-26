@@ -71,7 +71,13 @@ namespace rnd::detail::validation {
 
 	// Values published by the original PCG32 implementation for seed 42, stream 54.
 	// https://www.pcg-random.org/using-pcg-c-basic.html
-	static_assert(arrays_equal(prng_outputs(PCG32{42u, 54u}), pcg32_reference));
+	// PCG32 mixes its seed and stream and the original doesn't, so repeat the original's seeding here.
+	constexpr PCG32 pcg32_seeded_as_original(uint64_t seed, uint64_t stream) noexcept{
+		const uint64_t inc = (stream << 1u) | 1u;
+		return PCG32::from_state({(inc + seed) * 6364136223846793005ULL + inc, inc});
+	}
+	static_assert(arrays_equal(prng_outputs(pcg32_seeded_as_original(42u, 54u)), pcg32_reference));
+	static_assert(PCG32{42u, 54u} == pcg32_seeded_as_original(rnd::seed::mx3h(42u + rnd::seed::mx3h(54u)), 54u));
 
 	constexpr fixed_array<uint64_t, 6> quarkburst64_reference{{
 		0x0000060020000002ULL, 0x0403F68CF7217209ULL,
@@ -91,12 +97,12 @@ namespace rnd::detail::validation {
 		0xCE671D214E835218ULL, 0x930A3C5C13912838ULL,
 		0xCEF2ED2585332F5EULL, 0x7243290EFB342F0BULL
 	}};
-	static_assert(arrays_equal(prng_outputs(Sirius64{0}), sirius64_reference));
-	static_assert(Sirius64{UINT64_MAX}() == 0xABE5ED16009A2D58ULL);
+	static_assert(arrays_equal(prng_outputs(Sirius64::from_state({0})), sirius64_reference));
+	static_assert(Sirius64::from_state({UINT64_MAX})() == 0xABE5ED16009A2D58ULL);
 
 	// Skipping 2^64 - 1 draws leaves one step to the initial state.
 	static_assert([]{
-		Sirius64 rng{0};
+		Sirius64 rng = Sirius64::from_state({0});
 		rng.discard(UINT64_MAX);
 		return rng.next() == 0 && rng.state().state == 0;
 	}());
