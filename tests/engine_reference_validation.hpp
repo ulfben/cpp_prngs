@@ -1,6 +1,6 @@
 #pragma once
 #include <rnd/engines/konadare192.hpp>
-#include <rnd/engines/mx3h.hpp>
+#include <rnd/engines/mx3.hpp>
 #include <rnd/engines/pcg32.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
@@ -62,7 +62,7 @@ namespace rnd::detail::validation {
 	static_assert(state_api_round_trip<Xoshiro256SS>());
 	static_assert(state_api_round_trip<QuarkBurst64>());
 	static_assert(state_api_round_trip<Sirius64>());
-	static_assert(state_api_round_trip<Mx3h>());
+	static_assert(state_api_round_trip<Mx3>());
 
 	constexpr fixed_array<uint32_t, 6> pcg32_reference{{
 		0xa15c02b7, 0x7b47f409, 0xba1d3330,
@@ -77,7 +77,7 @@ namespace rnd::detail::validation {
 		return PCG32::from_state({(inc + seed) * 6364136223846793005ULL + inc, inc});
 	}
 	static_assert(arrays_equal(prng_outputs(pcg32_seeded_as_original(42u, 54u)), pcg32_reference));
-	static_assert(PCG32{42u, 54u} == pcg32_seeded_as_original(rnd::seed::mx3h(42u + rnd::seed::mx3h(54u)), 54u));
+	static_assert(PCG32{42u, 54u} == pcg32_seeded_as_original(rnd::seed::mx3(42u + rnd::seed::mx3(54u)), 54u));
 
 	constexpr fixed_array<uint64_t, 6> quarkburst64_reference{{
 		0x0000060020000002ULL, 0x0403F68CF7217209ULL,
@@ -107,10 +107,10 @@ namespace rnd::detail::validation {
 		return rng.next() == 0 && rng.state().state == 0;
 	}());
 
-	// Mx3h: skipping 2^64 - 1 draws leaves one step to the initial state.
+	// Mx3: skipping 2^64 - 1 draws leaves one step to the initial state.
 	static_assert([]{
-		const Mx3h start{0};
-		Mx3h rng = start;
+		const Mx3 start{0};
+		Mx3 rng = start;
 		rng.discard(UINT64_MAX);
 		if(rng == start) return false;
 		(void) rng.next();

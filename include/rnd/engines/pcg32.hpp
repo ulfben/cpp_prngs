@@ -1,7 +1,7 @@
 #pragma once
 #include "../detail/bit_operations.hpp"
 #include "../detail/contract.hpp"
-#include "../seeding.hpp" // the mx3h mixer
+#include "../seeding.hpp" // the mx3 mixer
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 // pcg32.hpp - Minimal PCG32 implementation for C++
@@ -91,7 +91,7 @@ public:
 		state_ = 0U;
 		inc = (sequence << 1u) | 1u; //ensure inc is odd
 		(void) next(); //“Warm up” the internal LCG so the first returned bits are mixed.
-		state_ += rnd::seed::mx3h(seed_val + rnd::seed::mx3h(sequence));
+		state_ += rnd::seed::mx3(seed_val + rnd::seed::mx3(sequence));
 		(void) next();
 	}
 
