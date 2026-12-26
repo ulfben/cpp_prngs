@@ -6,8 +6,8 @@
   SmallFast8 PRNG - a C++ port of the 8-bit Jenkins Small Fast variant.
 
   Intended for highly resource-constrained 8-bit targets, using byte-wide arithmetic and 4 bytes of state.
-  It favors minimal state over long streams; O'Neill reports a PractRand failure at 2^28 bytes.
-  Ergo: statistical weaknesses become detectable after roughly 268 million raw outputs. 
+  It favors minimal state over long streams; PractRand 0.96 fails it after 2^22 to 2^24 bytes.
+  Ergo: statistical weaknesses become detectable after 4 to 17 million raw outputs. 
   Likely well more than enough for an Arduboy game. :) 
 
   Original algorithm by Bob Jenkins (public domain):

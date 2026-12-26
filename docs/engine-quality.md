@@ -43,7 +43,9 @@ PractRand [keeps doubling](https://www.pcg-random.org/posts/how-to-test-with-pra
 
 The results are counted in bytes, not draws. A 64-bit engine produces 8 bytes per draw, so 2<sup>45</sup> bytes is 2<sup>42</sup> draws. An 8-bit engine produces 1 byte per draw.
 
-Published tests also run the engine's core step on random starting states. They don't check the seeding routines this library adds, which is why each engine's header explains its seeding.
+Published tests usually run the engine's core step on random starting states. They don't check the seeding routines this library adds, which is why each engine's header explains its seeding.
+
+Results also depend on the version of the test suite, because newer versions add new checks. An engine can fail earlier in a newer version without having changed.
 
 ### Output width and bounded draws
 
@@ -67,20 +69,27 @@ None of these engines are [cryptographically secure](https://en.wikipedia.org/wi
 
 If you just want a default, start with `RomuDuoJr` on desktop or `SmallFast16` on AVR, as the [README](../README.md#engines) suggests.
 
-| Engine | Output | State | Period | Published test results |
-|--------|-------:|------:|--------|------------------------|
-| [`SmallFast8`](../include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | largest cycles about 2<sup>31</sup>; some seeds much shorter | PractRand fails at 2<sup>28</sup> bytes<sup>[1]</sup> |
-| [`SmallFast16`](../include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | expected, about 2<sup>63</sup> | PractRand fails at 2<sup>47</sup> bytes<sup>[1]</sup> |
-| [`PCG32`](../include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>45</sup> bytes<sup>[2]</sup>; one run fails at 2<sup>46</sup><sup>[3]</sup> |
-| [`SmallFast32`](../include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | expected, about 2<sup>126</sup> | no failures to 2<sup>47</sup> bytes<sup>[1]</sup> |
-| [`Sirius64`](../include/rnd/engines/sirius64.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>43</sup> bytes<sup>[3]</sup> |
-| [`RomuDuoJr`](../include/rnd/engines/romuduojr.hpp) | 64 bits | 16 bytes | expected; no guarantee | no failures to 2<sup>48</sup> bytes<sup>[4]</sup> |
-| [`QuarkBurst64`](../include/rnd/engines/quarkburst64.hpp) | 64 bits | 24 bytes | at least 2<sup>64</sup>, guaranteed | no failures to 2<sup>44</sup> bytes<sup>[3]</sup> |
-| [`Konadare192`](../include/rnd/engines/konadare192.hpp) | 64 bits | 24 bytes | at least 2<sup>64</sup>, guaranteed | no failures to 2<sup>44</sup> bytes<sup>[3]</sup> |
-| [`SmallFast64`](../include/rnd/engines/small_fast64.hpp) | 64 bits | 32 bytes | expected, about 2<sup>255</sup> | none found for these constants |
-| [`Xoshiro256SS`](../include/rnd/engines/xoshiro256ss.hpp) | 64 bits | 32 bytes | 2<sup>256</sup> − 1, guaranteed | no failures to 2<sup>42</sup> bytes<sup>[3]</sup> |
+| Engine | Output | State | Period | Published PractRand results | My PractRand results<sup>*</sup> |
+|--------|-------:|------:|--------|------------------------|------------------------|
+| [`SmallFast8`](../include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | largest cycles about 2<sup>31</sup>; some seeds much shorter | fails at 2<sup>28</sup><sup>[1]</sup> | **fails** at 2<sup>22</sup>–2<sup>24</sup> |
+| [`SmallFast16`](../include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | expected, about 2<sup>63</sup> | fails at 2<sup>47</sup><sup>[1]</sup> | **fails** at 2<sup>35</sup> |
+| [`PCG32`](../include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>45</sup><sup>[2]</sup>; one run fails at 2<sup>46</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
+| [`SmallFast32`](../include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | expected, about 2<sup>126</sup> | no failures to 2<sup>47</sup><sup>[1]</sup> | no failures to 2<sup>40</sup> |
+| [`Mx3h`](../include/rnd/engines/mx3h.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | none found | no failures to 2<sup>42</sup> |
+| [`Sirius64`](../include/rnd/engines/sirius64.hpp) | 64 bits | 8 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>43</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
+| [`RomuDuoJr`](../include/rnd/engines/romuduojr.hpp) | 64 bits | 16 bytes | expected; no guarantee | no failures to 2<sup>48</sup><sup>[4]</sup> | no failures to 2<sup>40</sup> |
+| [`QuarkBurst64`](../include/rnd/engines/quarkburst64.hpp) | 64 bits | 24 bytes | at least 2<sup>64</sup>, guaranteed | no failures to 2<sup>44</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
+| [`Konadare192`](../include/rnd/engines/konadare192.hpp) | 64 bits | 24 bytes | at least 2<sup>64</sup>, guaranteed | no failures to 2<sup>44</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
+| [`SmallFast64`](../include/rnd/engines/small_fast64.hpp) | 64 bits | 32 bytes | expected, about 2<sup>255</sup> | none found for these constants | no failures to 2<sup>40</sup> |
+| [`Xoshiro256SS`](../include/rnd/engines/xoshiro256ss.hpp) | 64 bits | 32 bytes | 2<sup>256</sup> − 1, guaranteed | no failures to 2<sup>42</sup><sup>[3]</sup> | no failures to 2<sup>40</sup> |
 
-"No failures to" means the test stopped there, not that the engine failed after.
+<sup>*</sup> I used PractRand 0.96. The published results mostly come from older versions, and newer ones have more checks, so the two columns can differ.
+
+All results are in bytes of output. "No failures to" means the test stopped there, not that the engine failed after.
+
+**Why my numbers for `SmallFast8` and `SmallFast16` are lower.** O'Neill tested them in 2018 with PractRand 0.93. I used 0.96. The check that catches both engines, `mod3n`, was added in 0.94, so her runs couldn't see what mine do. The engines are the same, and so are the constants.
+
+**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. Ten engines passed all four batteries. `SmallFast8` passed only `express`. SmokeRand picks its own random seeds. In PractRand I used 20 seeds for `SmallFast8`, 10 for `SmallFast16` and one for each of the others.
 
 Sources:
 1. Melissa O'Neill, [Bob Jenkins's Small PRNG Passes PractRand](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html) (2018).
@@ -88,15 +97,35 @@ Sources:
 3. Alexey Voskov, [SmokeRand results](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md). SmokeRand also runs its own battery of tests; every engine in the table that SmokeRand covers passes all of them.
 4. Mark Overton, [Romu: Fast Nonlinear Pseudo-Random Number Generators Providing High Quality](https://arxiv.org/abs/2002.11331) (2020).
 
+### What this means for your game
+
+A failure is a point where a sensitive test, looking at all the output at once, can tell the engine from true randomness. Players see a few draws at a time, through the rules of your game. If a flaw takes millions of draws to measure, nobody will notice it in a loot drop.
+
+This is how long a game would have to run to produce that much output, at 100 draws per frame and 60 frames per second:
+
+| Engine | Tested or failed at | Draws | Non-stop play |
+|--------|--------------------:|------:|--------------:|
+| `SmallFast8` | fails at 2<sup>22</sup>–2<sup>24</sup> bytes | 4–17 million | 12–47 minutes |
+| `SmallFast16` | fails at 2<sup>35</sup> bytes | 17 billion | about a month |
+| 32-bit engines | no failures to 2<sup>40</sup> bytes | 275 billion | about 17 months |
+| 64-bit engines | no failures to 2<sup>40</sup> bytes | 137 billion | about 9 months |
+
+- **On desktop and consoles,** quality shouldn't decide which engine you pick. All of the 32- and 64-bit engines passed, and they share one interface, so choose by speed. The only practical difference between them, on "normal" hardware, is that some engines can skip ahead (e.g. `discard(n)`) cheaply. That's handy for jumping straight to a known point in a replay or a generated world.
+  - `Mx3h`, `Sirius64` and `PCG32` can `discard(n)` any number of draws almost instantly.
+  - `Xoshiro256SS` has `jump()`, which skips 2<sup>128</sup> draws.
+  - The others step through every draw.
+- **On AVR,** `SmallFast16` is a sound default. Few microcontroller games will ever draw 17 billion numbers.
+- **`SmallFast8` is fine for effects, enemy behavior and dice** in a small game. Its short cycles are a bigger practical risk than its test results; see [below](#smallfast8).
+
 ### SmallFast8
 
 The smallest engine, for when every byte of RAM counts. Its 4 bytes of state allow only about 4 billion states, split into cycles of different lengths; the two largest are about 2.3 and 1.7 billion draws long. About 1 seed in 13,000 repeats within a million draws. 23 seeds would land on loops of 10 states or fewer, and the engine replaces those with seed 0. That matters because a bounded draw throws away values that would cause bias and draws again: on a loop of a few states, it could get nothing but values it has to throw away, and never return.
 
-PractRand detects patterns after 2<sup>28</sup> bytes, which for an 8-bit engine is 2<sup>28</sup> draws, about 268 million. At 6,000 draws per second, that's about 12 hours of play. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
+PractRand 0.96 detects patterns after 2<sup>22</sup> to 2<sup>24</sup> draws, depending on the seed: 4 to 17 million. O'Neill's 2<sup>28</sup> comes from an older version without the check that catches it. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
 
 ### SmallFast16
 
-O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/rand/smallprng.html), with her [tested constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). It holds up far longer than `SmallFast8` (2<sup>47</sup> bytes) for twice the state, which makes it the default choice on AVR. Nobody has published how often its seeds land on short cycles; with 64 bits of state, short cycles should be rare.
+O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/rand/smallprng.html), with her [tested constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). It holds up thousands of times longer than `SmallFast8` for twice the state, which makes it the default choice on AVR. PractRand 0.96 catches it at 2<sup>35</sup> bytes with all 10 seeds I tried, on a check that didn't exist when O'Neill's run reached 2<sup>47</sup>. Nobody has published how often its seeds land on short cycles; with 64 bits of state, short cycles should be rare.
 
 ### PCG32
 
@@ -106,6 +135,12 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 [Bob Jenkins' 32-bit generator](https://burtleburtle.net/bob/rand/smallprng.html). It has no guaranteed period, but Jenkins checked that every 32-bit seed runs at least 2<sup>20</sup> draws without repeating, and the expected period is about 2<sup>126</sup>. Jenkins' seeding only takes 32 bits, so it can reach only about 4 billion of the engine's starting states. To give every 64-bit seed its own start, this library spreads the upper 32 bits of larger seeds across the state; seeds that fit in 32 bits still get Jenkins' exact sequences. Jenkins' check doesn't cover those larger seeds, but a short cycle is just as unlikely for them: with 128 bits of state, any starting state has the same negligible odds described in [Guaranteed and expected periods](#guaranteed-and-expected-periods).
 
+### Mx3h
+
+A counter, hashed on every draw with [Pelle Evensen's](https://mostlymangling.blogspot.com/) mx3h, a variant of Jon Maiga's [mx3](https://github.com/jonmaiga/mx3). Like `Sirius64`, it has 8 bytes of state, an exact period of 2<sup>64</sup> and an instant `discard(n)`, and every seed is a position on the same cycle.
+
+Every 64-bit value appears exactly once per period, so a full 64-bit draw never repeats. Truly random draws would now and then, and SmokeRand's 64-bit collision test notices after 3 TiB: it expected 24 repeats and found none. That is the only test I've seen it fail. It doesn't affect dice, floats or anything else that uses part of a draw, and it's handy if you want unique 64-bit IDs from a single generator.
+
 ### Sirius64
 
 [Matteo Zapparoli's generator](https://github.com/matteo65/Sirius64). The state is a single Weyl counter, and every seed is a position on the same 2<sup>64</sup>-long cycle. That makes the period exact and `discard(n)` instant. Two generators with nearby seeds can only overlap if their seeds are within the number of draws you take of each other along that cycle, which is unlikely for well-mixed seeds like those from `from_text`. With 8 bytes of state it is the smallest 64-bit engine here. Some 64-bit values never occur, but SmokeRand's [collision test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) over 173 TiB found as many repeated values as truly random draws would give (the [birthday problem](https://en.wikipedia.org/wiki/Birthday_problem)). The designer also reports no failures in TestU01's BigCrush.
@@ -114,7 +149,7 @@ O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/ra
 
 [Mark Overton's generator](https://arxiv.org/abs/2002.11331), the fastest of the Romu family. Its period has no guarantee, but with 128 bits of state, the chance of a seed landing on a short cycle is negligible. Overton estimates its *capacity*, the amount of output before statistical flaws become detectable, at 2<sup>51</sup> bytes or more. That is the lowest in the Romu family, and still days of output at full speed. The seeding comes from [Rhet Butler](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h). Worried that some seed might land on a short cycle, he checked by brute force that no 32-bit seed repeats within its first 2<sup>24</sup> bytes (about 2 million draws), and no 16-bit seed within its first 2<sup>36</sup> bytes (about 8.6 billion draws).
 
-Butler's [PRNG Battle Royale](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/) (2020) benchmarked 47 generators on nine game consoles: Nintendo Switch, PlayStation 4, 4 Pro and 5, Xbox One, One X and Series X, and Stadia. He was looking for the one generator for game development: statistically sound, fast on average, and with the best worst case across every console and test. RomuDuoJr won. Our own [benchmarks](../README.md#performance-benchmarks) agree; it only gets outrun on very narrow platforms.
+Butler's [PRNG Battle Royale](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/) (2020) benchmarked 47 generators on nine game consoles: Nintendo Switch, PlayStation 4, 4 Pro and 5, Xbox One, One X and Series X, and Stadia. He was looking for the one generator for game development: statistically sound, fast on average, and with the best worst case across every console and test. RomuDuoJr won. My own [benchmarks](../README.md#performance-benchmarks) agree; it only gets outrun on very narrow platforms.
 
 ### QuarkBurst64
 
@@ -126,8 +161,8 @@ Butler's [PRNG Battle Royale](https://web.archive.org/web/20220704174727/https:/
 
 ### SmallFast64
 
-[Bob Jenkins' 64-bit generator](https://burtleburtle.net/bob/rand/smallprng.html), using the three [rotations](https://en.wikipedia.org/wiki/Circular_shift) (7, 13, 37) that Jenkins recommends. O'Neill tested a 64-bit version to 2<sup>46</sup> bytes without failures, but her post doesn't say which rotations it used, so we can't claim that result for this engine. With 32 bytes of chaotic state, short cycles are not a concern.
+[Bob Jenkins' 64-bit generator](https://burtleburtle.net/bob/rand/smallprng.html), using the three [rotations](https://en.wikipedia.org/wiki/Circular_shift) (7, 13, 37) that Jenkins recommends. O'Neill tested a 64-bit version to 2<sup>46</sup> bytes without failures, but her post doesn't say which rotations it used, so I can't claim that result for this engine. My own run found no failures to 2<sup>40</sup> bytes with these rotations. With 32 bytes of chaotic state, short cycles are not a concern.
 
 ### Xoshiro256SS
 
-David Blackman and Sebastiano Vigna's [xoshiro256\*\*](https://prng.di.unimi.it/). Its period is proven, and it is [equidistributed](https://en.wikipedia.org/wiki/Equidistributed_sequence) in four dimensions: every run of four consecutive outputs appears exactly once per period, except all zeros. O'Neill [showed](https://www.pcg-random.org/posts/a-quick-look-at-xoshiro256.html) that multiplying its output by certain constants exposes patterns, which matters for researchers more than for games. The designers' jump function, which splits the period into 2<sup>128</sup> non-overlapping streams, is not part of this port.
+David Blackman and Sebastiano Vigna's [xoshiro256\*\*](https://prng.di.unimi.it/). Its period is proven, and it is [equidistributed](https://en.wikipedia.org/wiki/Equidistributed_sequence) in four dimensions: every run of four consecutive outputs appears exactly once per period, except all zeros. O'Neill [showed](https://www.pcg-random.org/posts/a-quick-look-at-xoshiro256.html) that multiplying its output by certain constants exposes patterns, which matters for researchers more than for games. `jump()` skips 2<sup>128</sup> draws at once, so you can split the period into 2<sup>128</sup> sequences that don't overlap.
