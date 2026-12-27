@@ -60,6 +60,8 @@ const uint16_t blink_ms = rng.between(uint16_t{100}, uint16_t{500});
 const bool turn_left = rng.coin_flip();
 ```
 
+These are about 7 times faster than `rand() % n`; see the [AVR benchmark](#random-numbers-on-arduino-avr).
+
 The Arduino AVR core defaults to C++11, so make sure to compile your sketch as C++17. See [Building for Arduino AVR](#building-for-arduino-avr) for a complete Arduino CLI command.
 
 ### Weighted draws
@@ -142,13 +144,13 @@ I ran each of them through a strict randomness test for at least 500 billion dra
 
 ### Small-output engines for microcontrollers
 
-These engines return 8 or 16 bits at a time and use only 4–8 bytes of state. Their narrow arithmetic can be a better fit for small microcontrollers such as AVR-based Arduino boards.
+These engines return 8 or 16 bits at a time and use only 6–8 bytes of state. Their narrow arithmetic can be a better fit for small microcontrollers such as AVR-based Arduino boards.
 
-The same test finds weaknesses in these: after about 17 billion draws for `SmallFast16`, and 4 million for `SmallFast8`. That is still plenty for most small games.
+The same test finds a weakness in `SmallFast16` after about 17 billion draws, which is still plenty for most small games. `Mwc8` got through more than 4 trillion without failing.
 
 | Engine | Output | State | Description |
 |--------|-------:|------:|------------------------|
-| [`SmallFast8`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | The smallest Small Fast variant, when every byte of state matters. |
+| [`Mwc8`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/mwc8.hpp) | 8 bits | 6 bytes | The smallest engine here. A [multiply-with-carry](https://www.grc.com/otg/Marsaglia_MWC_Generators.pdf) generator, based on [Alexey Voskov’s mwc40xxa8](https://github.com/alvoskov/SmokeRand/blob/main/generators/mwc40xxa8.c) with one more byte of state. |
 | [`SmallFast16`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | A useful middle ground when an 8-bit result is too restrictive; uses [O’Neill’s tested 16-bit constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). |
 
 An engine's output width only describes how many random bits it produces per draw; it does not limit the ranges supported by `Random<E>`. When a wider value is needed, the library automatically combines multiple engine outputs, while small bounds continue to use the narrowest efficient representation. For example, an 8-bit engine can still generate a value from a 32- or 64-bit range, and `bits_as<T>()` can explicitly fill any supported unsigned integer type with random bits.
@@ -211,7 +213,7 @@ The standard doesn't promise 32 random bits per call, but the common desktop imp
 
 ### Narrow engines and what they can't do
 
-A seed can't give an engine more variety than its state can hold. `SmallFast8` keeps 4 bytes of state, so it folds the 64-bit seed down to 32 bits: some different seeds must share a state. With only 4 bytes, a small share of `SmallFast8` seeds also land on short cycles; about 1 seed in 13,000 repeats within a million draws. The 23 seeds that would land on loops of 10 states or fewer are replaced with seed 0, so no seed can make a bounded draw hang.
+A seed can't give an engine more variety than its state can hold. `Mwc8` keeps 6 bytes of state, so it folds the 64-bit seed down to fit: some different seeds must share a starting point. Every seed still gets the same long sequence, about 115 trillion draws before it repeats.
 
 Each engine's header explains how it uses the seed.
 
@@ -253,13 +255,14 @@ const Engine::state_type checkpoint = live.engine().state();
 Rng replay{Engine::from_state(checkpoint)};
 ```
 
-Restoring a state must satisfy the engine's invariants; all-zero states are invalid for the SmallFast engines, `RomuDuoJr`, `Konadare192`, and `Xoshiro256SS`, while `PCG32::state_type::inc` must be odd.
+Restoring a state must satisfy the engine's invariants; all-zero states are invalid for the SmallFast engines, `RomuDuoJr`, `Konadare192`, and `Xoshiro256SS`, while `PCG32::state_type::inc` must be odd. `Mwc8` rejects all zeros, a `carry` of 209 or more, and one other state that would never change.
 
 The state fields are:
 
 | Engine | Numeric state fields |
 |--------|----------------------|
-| `SmallFast8`, `SmallFast16`, `SmallFast32`, `SmallFast64` | `a`, `b`, `c`, `d` |
+| `Mwc8` | `x0`, `x1`, `x2`, `x3`, `x4`, `carry` |
+| `SmallFast16`, `SmallFast32`, `SmallFast64` | `a`, `b`, `c`, `d` |
 | `Sirius64` | `state` |
 | `RomuDuoJr` | `x`, `y` |
 | `Konadare192`, `QuarkBurst64` | `a`, `b`, `c` |
@@ -367,7 +370,9 @@ The [benchmark suite](benchmarks/) runs in [Compiler Explorer](https://godbolt.o
 - [Bounded integer generation](https://godbolt.org/z/xnsr4qah5) using `Random<E>::next(bound)`.
 - [Bounded floating-point generation](https://godbolt.org/z/913hrsKT9) using `Random<E>::between(lo, hi)`.
 
-Every engine shown is about 2 to 15 times faster than the standard-library alternatives, and the bounded benchmarks show that the convenience of `Random<E>` doesn't cost performance. In this setup QuarkBurst64 and RomuDuoJr were the fastest, with Konadare192 and Sirius64 close behind. The order among them can *and does* change with the compiler and CPU: with Clang, Sirius64 falls well behind the others, and on an 8-bit AVR, RomuDuoJr is almost twice as fast as Sirius64. Lower bars are faster.
+The results from a real [Arduino AVR](#random-numbers-on-arduino-avr) board are at the end.
+
+On the desktop, every engine shown is about 2 to 15 times faster than the standard-library alternatives, and the bounded benchmarks show that the convenience of `Random<E>` doesn't cost performance. In this setup QuarkBurst64 and RomuDuoJr were the fastest, with Konadare192 and Sirius64 close behind. The order among them can *and does* change with the compiler and CPU: with Clang, Sirius64 falls well behind the others, and on an 8-bit AVR, RomuDuoJr is about 1.5 times as fast as Sirius64. Lower bars are faster.
 
 ### Engine throughput
 
@@ -388,6 +393,32 @@ Generating random integers in `[0, bound)` using `Random<E>::next(bound)`:
 Generating random floats in `[lo, hi)` using `Random<E>::between(lo, hi)`:
 
 ![Bounded floating-point benchmark](benchmarks/results/random-bounded-float-2026-12.png)
+
+### Random numbers on Arduino AVR
+
+On an 8-bit AVR, the C library's `rand()` and Arduino's own `random()` are slow: they do a 32-bit division for every number, and the chip has no divide instruction. Generating random integers in `[0, 100)` on an Arduboy (ATmega32U4, 16 MHz):
+
+![Bounded integers on Arduino AVR](benchmarks/results/avr-bounded-integer-2026-12.png)
+
+| Generator | Random bits per draw | One draw | Per random byte | 0–99, bound known at runtime | 0–99, bound known at compile time |
+|---|---:|---:|---:|---:|---:|
+| `Mwc8` | 8 | 3.3 µs | 3.3 µs | 9.5 µs | 5.1 µs |
+| `SmallFast16` | 16 | 5.3 µs | 2.6 µs | 9.9 µs | 7.6 µs |
+| `QuarkBurst64` | 64 | 28.1 µs | 3.5 µs | 39.6 µs | 37.7 µs |
+| `Konadare192` | 64 | 37.8 µs | 4.7 µs | 49.4 µs | 48.2 µs |
+| `SmallFast32` | 32 | 39.4 µs | 9.9 µs | 47.0 µs | 42.3 µs |
+| `RomuDuoJr` | 64 | 41.0 µs | 5.1 µs | 53.0 µs | 53.0 µs |
+| `SmallFast64` | 64 | 46.8 µs | 5.9 µs | 58.4 µs | 56.1 µs |
+| Arduino `random()` | 31 | 51.0 µs | 13.2 µs | 91.4 µs | 90.7 µs |
+| C `rand()` | 15 | 52.2 µs | 27.8 µs | 66.2 µs | 66.0 µs |
+| `Sirius64` | 64 | 61.4 µs | 7.7 µs | 75.0 µs | 73.3 µs |
+| `PCG32` | 32 | 66.5 µs | 16.6 µs | 71.9 µs | 70.6 µs |
+| `Xoshiro256SS` | 64 | 82.7 µs | 10.3 µs | 94.5 µs | 93.1 µs |
+| `Mx3` | 64 | 95.1 µs | 11.9 µs | 106.7 µs | 105.5 µs |
+
+`Mwc8` and `SmallFast16` are about 7 times faster than `rand() % 100`, and more when the bound is known at compile time. `QuarkBurst64` is the fastest 64-bit engine here, almost twice as fast as `rand()` while giving 64 random bits instead of 15. Four engines take longer per draw than `rand()`, but every engine costs less per random byte.
+
+The [benchmark sketch](benchmarks/avr_engine_timing/avr_engine_timing.ino) times the six generators in the graph on your own board, and you can swap in the others. Small differences between engines can change from one sketch to the next.
 
 Performance depends on the compiler, standard library, build settings, CPU, and workload. Always benchmark on your own target hardware before choosing an engine.
 
@@ -487,7 +518,8 @@ This project includes, or is based on, the following PRNG engines and reference 
 - **Sirius64** is a port of Matteo Zapparoli’s [C implementation](https://github.com/matteo65/Sirius64/blob/main/C/sirius64.c) under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - **QuarkBurst64**: Independent C++ implementation under MIT of William Stafford Parsons’ quarkburst1x64, created for [Eightomic](https://github.com/eightomic/quarkburst) and released under [BSD-3-Clause](https://github.com/eightomic/quarkburst/commit/2f754cf4e18e6ecdfec17c2bda72a1a1aa531db5). Previously published as [GhostScramble](https://web.archive.org/web/20260531035702/https://github.com/williamstaffordparsons/ghostscramble/blob/master/ghostscramble.c).
 - **RomuDuoJr**: Based on Rhet Butler’s C++ wrapper ([public domain](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h)), itself inspired by Mark Overton’s [Romu family](https://romu-random.org/).
-- **SmallFast8 / SmallFast16**: Based on Bob Jenkins’ algorithm and M.E. O’Neill’s narrow-width constants and reference implementation ([MIT License](https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814)); see her excellent [PractRand analysis](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html).
+- **Mwc8**: George Marsaglia’s [multiply-with-carry](https://www.grc.com/otg/Marsaglia_MWC_Generators.pdf), with the output mixing from Alexey L. Voskov’s [mwc40xxa8](https://github.com/alvoskov/SmokeRand/blob/main/generators/mwc40xxa8.c) ([MIT License](https://github.com/alvoskov/SmokeRand/blob/main/LICENSE)).
+- **SmallFast16**: Based on Bob Jenkins’ algorithm and M.E. O’Neill’s 16-bit constants and reference implementation ([MIT License](https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814)); see her excellent [PractRand analysis](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html).
 - **SmallFast32 / SmallFast64**: Based on Bob Jenkins’ reference implementation ([public domain](https://burtleburtle.net/bob/rand/smallprng.html)).
 - **xoshiro256\*\***: Based on David Blackman & Sebastiano Vigna’s reference code ([public domain](https://prng.di.unimi.it/xoshiro256starstar.c)).
 - **splitmix64**: By Sebastiano Vigna ([public domain](https://prng.di.unimi.it/splitmix64.c)).

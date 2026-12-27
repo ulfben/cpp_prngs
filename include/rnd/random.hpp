@@ -331,7 +331,7 @@ namespace rnd {
 		// substantially faster for 8- and 16-bit engines, but slower for engines
 		// 32 bits and wider.
 		// 
-		// SmallFast8 => 2.9x faster 
+		// 8-bit engine => 2.9x faster 
 		// SmallFast16 => 3.9x faster 
 		// SmallFast32 / QuarkBurst64 => ~1.5x slower
 		template <class F = float>
@@ -513,7 +513,7 @@ namespace rnd {
 		// shift one bit at a time, so each shift becomes a loop of its own. Here
 		// every distance is a constant, and the compiler can move whole bytes.
 		//
-		// SmallFast8 on an ATmega32U4 at 16 MHz:  loop    constant shifts
+		// 8-bit engine, ATmega32U4 at 16 MHz:     loop    constant shifts
 		//   bits<32>()                            68 us   11 us
 		//   normalized<float>()                   70 us   21 us
 		template <class T, unsigned N, unsigned Filled = 0>

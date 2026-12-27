@@ -35,7 +35,7 @@
 // - Xoshiro256SS      // 64-bit output
 //
 // Narrow-output engines for resource-constrained targets:
-// - SmallFast8        // 8-bit output, 4-byte state
+// - Mwc8              // 8-bit output, 6-byte state
 // - SmallFast16       // 16-bit output, 8-byte state
 //
 // Random<E> works with every engine above. When necessary, it combines multiple

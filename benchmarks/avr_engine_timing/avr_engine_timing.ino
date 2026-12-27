@@ -1,5 +1,6 @@
-// Times the small engines, Sirius64 and RomuDuoJr on a classic AVR board
-// (ATmega32U4 or ATmega328P at 16 MHz).
+// Times the small engines, QuarkBurst64 and RomuDuoJr on a classic AVR board
+// (ATmega32U4 or ATmega328P at 16 MHz), next to the C library's rand() and
+// Arduino's random(). To time another engine, include it and change run_all().
 //
 // Results go to the serial port at 115200 baud whenever a serial monitor is
 // connected, and to the screen on an Arduboy (needs the Arduboy2 library; set
@@ -11,16 +12,17 @@
 //     --build-property "compiler.cpp.extra_flags=-std=gnu++17 -I/path/to/cpp_prngs/include"
 //     benchmarks/avr_engine_timing
 //
-// Engines return different widths per call (8 to 64 bits), so the results
+// The generators return different widths per call (8 to 64 bits), so the results
 // also show the time per random byte. The bounded tests draw a value below
 // 100 (a typical "roll a percentage" call) and below 64 (a power of two), with
 // the bound passed at runtime, next(100), and fixed at compile time,
-// next<100>().
+// next<100>(). For rand() the same tests are rand() % 100 and so on, and for
+// random() they are random(100).
 
+#include <rnd/engines/mwc8.hpp>
+#include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
-#include <rnd/engines/sirius64.hpp>
 #include <rnd/engines/small_fast16.hpp>
-#include <rnd/engines/small_fast8.hpp>
 #include <rnd/random.hpp>
 
 // Set to 0 on boards without an Arduboy screen. The Arduino build only adds a
@@ -33,7 +35,7 @@ Arduboy2 arduboy;
 #endif
 
 constexpr uint16_t draws = 2000;
-constexpr uint8_t engine_count = 4;
+constexpr uint8_t engine_count = 6;
 
 // Read the seed from a volatile so the compiler can't precompute the draws,
 // and write results to one so it can't drop them.
@@ -90,11 +92,40 @@ Result time_engine(const char* name){
 	return r;
 }
 
+// rand() returns 15 random bits on AVR and random() returns 31.
+Result time_rand(){
+	srand(seed_input);
+	const uint8_t runtime_100 = bound_100;
+	const uint8_t runtime_64 = bound_64;
+	Result r{"rand()", 15, time_draws([]{ return rand(); }), 0, 0, 0, 0, 0};
+	r.per_byte = r.per_call * 8 / r.bits;
+	r.next_100 = time_draws([&]{ return rand() % runtime_100; });
+	r.next_100_fixed = time_draws([]{ return rand() % 100; });
+	r.next_64 = time_draws([&]{ return rand() % runtime_64; });
+	r.next_64_fixed = time_draws([]{ return rand() % 64; });
+	return r;
+}
+
+Result time_arduino_random(){
+	randomSeed(seed_input);
+	const uint8_t runtime_100 = bound_100;
+	const uint8_t runtime_64 = bound_64;
+	Result r{"random()", 31, time_draws([]{ return random(); }), 0, 0, 0, 0, 0};
+	r.per_byte = r.per_call * 8 / r.bits;
+	r.next_100 = time_draws([&]{ return random(runtime_100); });
+	r.next_100_fixed = time_draws([]{ return random(100); });
+	r.next_64 = time_draws([&]{ return random(runtime_64); });
+	r.next_64_fixed = time_draws([]{ return random(64); });
+	return r;
+}
+
 void run_all(){
-	results[0] = time_engine<rnd::SmallFast8>("SmallF8");
+	results[0] = time_engine<rnd::Mwc8>("Mwc8");
 	results[1] = time_engine<rnd::SmallFast16>("SmallF16");
-	results[2] = time_engine<rnd::Sirius64>("Sirius64");
+	results[2] = time_engine<rnd::QuarkBurst64>("QuarkB64");
 	results[3] = time_engine<rnd::RomuDuoJr>("RomuDJr");
+	results[4] = time_rand();
+	results[5] = time_arduino_random();
 }
 
 void print_serial(){
@@ -136,7 +167,7 @@ void print_screen(){
 	arduboy.print(F("AVR "));
 	arduboy.print(F_CPU / 1000000UL);
 	arduboy.print(F("MHz, microsecs"));
-	arduboy.setCursor(0, 12);
+	arduboy.setCursor(0, 8);
 	if(screen_page == 0){
 		arduboy.print(F("engine   byte n(100)"));
 	} else if(screen_page == 1){
@@ -155,9 +186,9 @@ void print_screen(){
 			left = r.next_64;
 			right = r.next_64_fixed;
 		}
-		arduboy.setCursor(0, 22 + i * 8);
+		arduboy.setCursor(0, 16 + i * 8);
 		arduboy.print(r.name);
-		arduboy.setCursor(8 * 6, 22 + i * 8);
+		arduboy.setCursor(8 * 6, 16 + i * 8);
 		arduboy.print(dtostrf(left, 6, 1, number));
 		arduboy.print(dtostrf(right, 7, 1, number));
 	}

@@ -207,7 +207,7 @@ Beyond doing the same jobs more carefully, all those extra lines buy some rather
 
 - **Randomness at compile time.** Generate lookup tables, test data and procedural content during compilation, with the same results as at runtime. Neither Butler's wrapper nor the standard library's `<random>` can do that.
 - **The same numbers everywhere.** The same seed gives the same results on every compiler and platform, including AVR.[^avr-double] The standard library promises this for its engines but not its distributions, so `std::uniform_int_distribution` can give different numbers on MSVC and GCC.
-- **Freedom to change engines.** The same interface works with every included generator, from the tiny `SmallFast8` to `Xoshiro256SS`, and with compatible engines of your own. 
+- **Freedom to change engines.** The same interface works with every included generator, from the tiny `Mwc8` to `Xoshiro256SS`, and with compatible engines of your own. 
 - **Standard library interoperability.** `Random<>` is a standard random bit generator, so you can pass it straight to `std::shuffle`, `std::sample` or the standard distributions whenever you need them.
 - **Always the narrowest math that works.** The width of each calculation follows the bound, not the engine or the machine. `next(100)` on a 64-bit engine uses a 16 × 16-bit multiply, which on an 8-bit AVR more than halved the cost.
 - **Type safety.** `next(6)` returns an `int`, `next(uint8_t{6})` a `uint8_t`. Bounds are never silently converted: `next(300)` can't become `next(44)`, and `-1` can't become four billion.
