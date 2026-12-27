@@ -127,6 +127,8 @@ If you're unsure which engine to choose, start with `RomuDuoJr` on desktop or `S
 
 These are the normal choices for desktop applications and other targets with efficient 32- or 64-bit arithmetic. Prefer a 64-bit-output engine on desktop unless you have a reason to choose otherwise.
 
+I ran each of them through a strict randomness test for at least 500 billion draws, and none failed. That is years of non-stop play, so choose by speed and features, not quality.
+
 | Engine | Output | State | Description |
 |--------|-------:|------:|-------------|
 | [`PCG32`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | C++ port of [Melissa O’Neill’s minimal PCG32](https://www.pcg-random.org/download.html#minimal-c-implementation). |
@@ -142,6 +144,8 @@ These are the normal choices for desktop applications and other targets with eff
 
 These engines return 8 or 16 bits at a time and use only 4–8 bytes of state. Their narrow arithmetic can be a better fit for small microcontrollers such as AVR-based Arduino boards.
 
+The same test finds weaknesses in these: after about 17 billion draws for `SmallFast16`, and 4 million for `SmallFast8`. That is still plenty for most small games.
+
 | Engine | Output | State | Description |
 |--------|-------:|------:|------------------------|
 | [`SmallFast8`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | The smallest Small Fast variant, when every byte of state matters. |
@@ -155,7 +159,7 @@ For everyday use, wrap an engine in `Random<E>`. It adds bounded numbers, floats
 
 All included engines satisfy the C++20 [`rnd::RandomBitEngine`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/concepts.hpp) concept and are compatible with standard C++ facilities such as `std::shuffle` and `std::sample`.
 
-Want to use your own engine? It must provide the interface described by `rnd::RandomBitEngine`, use an 8-, 16-, 32-, or 64-bit unsigned `result_type`, and span that type from zero through its maximum value.
+Want to use your own engine? It must provide the interface described by `rnd::RandomBitEngine`, use an 8-, 16-, 32-, or 64-bit unsigned `result_type`, and span that type from zero through its maximum value. For a small example, see [`Mx3`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/mx3.hpp): a counter run through a hash function.
 
 ---
 
