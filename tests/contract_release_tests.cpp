@@ -4,7 +4,7 @@
 #error "contract_release_tests.cpp must be compiled with NDEBUG"
 #endif
 #include "gtest/gtest.h"
-#include <rnd/engines/small_fast8.hpp>
+#include <rnd/engines/mwc8.hpp>
 #include <rnd/engines/small_fast32.hpp>
 #include <rnd/random.hpp>
 #include <cstdint>
@@ -24,7 +24,7 @@ TEST(ReleaseContractDeathTest, BrokenPreconditionsAbortWithoutAsserts){
 	EXPECT_DEATH((void) rng.between(5, 4), "");
 	EXPECT_DEATH((void) rng.element(empty), ""); // would read past the end without the check
 	EXPECT_DEATH((void) rng.weighted_index(zero_weights), "");
-	EXPECT_DEATH((void) rnd::SmallFast8::from_state({0, 0, 0, 0}), "");
+	EXPECT_DEATH((void) rnd::Mwc8::from_state({0, 0, 0, 0, 0, 0}), "");
 }
 
 int main(int argc, char** argv){

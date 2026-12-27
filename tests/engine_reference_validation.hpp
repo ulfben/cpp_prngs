@@ -1,11 +1,11 @@
 #pragma once
 #include <rnd/engines/konadare192.hpp>
+#include <rnd/engines/mwc8.hpp>
 #include <rnd/engines/mx3.hpp>
 #include <rnd/engines/pcg32.hpp>
 #include <rnd/engines/quarkburst64.hpp>
 #include <rnd/engines/romuduojr.hpp>
 #include <rnd/engines/sirius64.hpp>
-#include <rnd/engines/small_fast8.hpp>
 #include <rnd/engines/small_fast16.hpp>
 #include <rnd/engines/small_fast32.hpp>
 #include <rnd/engines/small_fast64.hpp>
@@ -55,7 +55,7 @@ namespace rnd::detail::validation {
 	static_assert(state_api_round_trip<RomuDuoJr>());
 	static_assert(state_api_round_trip<Konadare192>());
 	static_assert(state_api_round_trip<PCG32>());
-	static_assert(state_api_round_trip<SmallFast8>());
+	static_assert(state_api_round_trip<Mwc8>());
 	static_assert(state_api_round_trip<SmallFast16>());
 	static_assert(state_api_round_trip<SmallFast32>());
 	static_assert(state_api_round_trip<SmallFast64>());
@@ -264,18 +264,6 @@ namespace rnd::detail::validation {
 	}};
 	static_assert(arrays_equal(prng_outputs(SmallFast32{(uint64_t{1} << 32) + 42}), small_fast32_wide_seed_outputs));
 
-	// First outputs from Melissa O'Neill's jsf8 reference implementation
-	// after seeding with 123 and performing its 20 warm-up rounds.
-	// https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814
-	constexpr fixed_array<uint8_t, 6> jsf8_reference{{
-		0xca, 0xca, 0xdf, 0x62, 0xeb, 0x38
-	}};
-
-	static_assert(
-		arrays_equal(prng_outputs(SmallFast8{uint8_t{123}}), jsf8_reference),
-		"SmallFast8 output does not match Melissa O'Neill's reference implementation"
-	);
-
 	// First outputs from Melissa O'Neill's jsf16 reference implementation
 	// after seeding with 123 and performing its 20 warm-up rounds.
 	// https://gist.github.com/imneme/85cff47d4bad8de6bdeb671f9c76c814
@@ -289,34 +277,9 @@ namespace rnd::detail::validation {
 	);
 
 
-	// Seed-to-state mappings for the narrow engines, written independently of
-	// the engines' own helpers. SmallFast8 first folds the 64-bit
-	// seed to 32 bits: lo ^ hi * 0x9E3779B9.
-	constexpr uint32_t expected_fold(uint64_t seed) noexcept{
-		return static_cast<uint32_t>(seed) ^ (static_cast<uint32_t>(seed >> 32) * 0x9E3779B9u);
-	}
-
-	// SmallFast8: {0xED ^ v3, v0, v0 ^ v1, v0 ^ v2} over the folded bytes, then
-	// 20 discards. The single seed that would give all zeros uses seed 0's state.
-	constexpr SmallFast8 expected_small_fast8(uint64_t seed) noexcept{
-		const uint32_t v = expected_fold(seed);
-		const auto v0 = static_cast<uint8_t>(v);
-		SmallFast8::state_type state{
-			static_cast<uint8_t>(0xEDu ^ (v >> 24)), v0,
-			static_cast<uint8_t>(v0 ^ static_cast<uint8_t>(v >> 8)),
-			static_cast<uint8_t>(v0 ^ static_cast<uint8_t>(v >> 16))
-		};
-		if((state.a | state.b | state.c | state.d) == 0) state.a = 0xEDu;
-		auto rng = SmallFast8::from_state(state);
-		const auto start = rng;
-		for(int i = 0; i < 20; ++i){
-			rng.next();
-			if(rng == start) return expected_small_fast8(0); // loop of 20 states or fewer
-		}
-		return rng;
-	}
-
-	// SmallFast16: the same layout over 16-bit words of the unfolded seed.
+	// SmallFast16's seed-to-state mapping, written independently of the engine's
+	// own helper: {0x5EED ^ w3, w0, w0 ^ w1, w0 ^ w2} over the seed's 16-bit words,
+	// then 20 discards. The single seed that would give all zeros uses seed 0's state.
 	constexpr SmallFast16 expected_small_fast16(uint64_t seed) noexcept{
 		const auto w0 = static_cast<uint16_t>(seed);
 		SmallFast16::state_type state{
@@ -340,14 +303,11 @@ namespace rnd::detail::validation {
 	constexpr uint64_t narrow_seed_cases[] = {
 		0, 1, 123, 255, 256, 0xFFFF, 0x10000, UINT32_MAX,
 		uint64_t{1} << 32, (uint64_t{1} << 32) + 42, uint64_t{1} << 63, UINT64_MAX,
-		0xED000000u,              // SmallFast8's all-zero case
-		0x5EED000000000000ULL,    // SmallFast16's all-zero case
-		(uint64_t{1} << 32) | 0x9E3779B9u // folds to zero
+		0x5EED000000000000ULL     // SmallFast16's all-zero case
 	};
 
 	constexpr bool narrow_seed_mappings_match(){
 		for(const uint64_t seed : narrow_seed_cases){
-			if(!narrow_seed_maps_to_reference<SmallFast8>(seed, expected_small_fast8)) return false;
 			if(!narrow_seed_maps_to_reference<SmallFast16>(seed, expected_small_fast16)) return false;
 		}
 		return true;
@@ -355,58 +315,52 @@ namespace rnd::detail::validation {
 	static_assert(narrow_seed_mappings_match());
 
 	// Small seeds keep the native reference initialization.
-	static_assert(SmallFast8{uint64_t{123}} == SmallFast8{uint8_t{123}});
 	static_assert(SmallFast16{uint64_t{123}} == SmallFast16{uint16_t{123}});
 
 	// Equal numeric seeds give equal state regardless of the caller's width.
-	static_assert(SmallFast8{uint8_t{200}} == SmallFast8{uint64_t{200}});
-	static_assert(SmallFast8{uint32_t{UINT32_MAX}} == SmallFast8{uint64_t{UINT32_MAX}});
 	static_assert(SmallFast16{uint16_t{UINT16_MAX}} == SmallFast16{uint64_t{UINT16_MAX}});
 	static_assert(SmallFast16{uint32_t{0x12345678u}} == SmallFast16{uint64_t{0x12345678u}});
 
-	// Defaults are unchanged: the reference seeds 0xDC and 0xBADC.
-	static_assert(SmallFast8{} == SmallFast8{uint8_t{0xDC}});
+	// The default is unchanged: the reference seed 0xBADC.
 	static_assert(SmallFast16{} == SmallFast16{uint16_t{0xBADC}});
 
 	// Bits above the native seed width now reach the state.
-	static_assert(SmallFast8{uint64_t{42}} != SmallFast8{uint64_t{42 + 256}});
-	static_assert(SmallFast8{uint64_t{42}} != SmallFast8{(uint64_t{1} << 32) + 42});
-	static_assert(SmallFast8{uint64_t{0}} != SmallFast8{(uint64_t{1} << 32) | 1});
 	static_assert(SmallFast16{uint64_t{42}} != SmallFast16{uint64_t{42 + 65536}});
 	static_assert(SmallFast16{uint64_t{42}} != SmallFast16{(uint64_t{1} << 48) + 42});
 
-	// SmallFast8 seeds on loops of 10 states or fewer, found by mapping all 2^32
-	// states. Bounded draws could reject every value on such a loop and never
-	// return, so these seeds use seed 0's state. The first is a fixed point
-	// that would output 0xB4 forever.
-	constexpr uint32_t small_fast8_tiny_loop_seeds[] = {
-		0x56D5CC61u,
-		0x193D3808u, 0xE68A7C65u,
-		0x9A4E7DCCu, 0x3A865333u, 0xD8B33315u,
-		0xBE1C6C80u, 0xA3286688u, 0x8B2D538Eu,
-		0x6589BBDDu, 0x56329BBAu, 0x454767A9u, 0xA826FFBCu,
-		0x2C162D54u, 0x2E67E0BBu, 0xE36D1F37u, 0x58D77882u, 0xC0924A4Fu,
-		0xF24C8EE2u, 0xC964121Au, 0x770CE886u, 0x8D15EFF8u, 0x64FC5804u
-	};
+	// The all-zero case shares seed 0's state instead of producing a stuck engine.
+	static_assert(SmallFast16{uint64_t{0x5EED000000000000ULL}} == SmallFast16{uint64_t{0}});
 
-	constexpr bool small_fast8_tiny_loops_use_seed_zero(){
-		for(const uint32_t seed : small_fast8_tiny_loop_seeds){
-			if(SmallFast8{uint64_t{seed}} != SmallFast8{uint64_t{0}}) return false;
-			if(SmallFast8{uint64_t{seed}} != expected_small_fast8(seed)) return false;
+	// Pinned wide-seed sequence. A change here changes users' replayed sequences.
+	static_assert(arrays_equal(prng_outputs(SmallFast16{(uint64_t{1} << 32) + 42}),
+		fixed_array<uint16_t, 6>{{0x7984, 0x7BD6, 0x4261, 0xFB52, 0xB2A9, 0xD630}}));
+
+	// Mwc8 against the same generator as one 48-bit number: the carry on top, then
+	// the state bytes from newest to oldest. The seeds go through a check of their
+	// own below, with values from a separate Python version.
+	constexpr bool mwc8_matches_one_big_number(){
+		Mwc8 rng{uint64_t{123}};
+		const auto start = rng.state();
+		uint64_t n = uint64_t{start.carry} << 40 | uint64_t{start.x0} << 32 | uint64_t{start.x1} << 24 |
+			uint64_t{start.x2} << 16 | uint64_t{start.x3} << 8 | start.x4;
+		for(int i = 0; i < 1000; ++i){
+			const uint64_t product = 209 * (n & 0xFF);
+			const auto expected = static_cast<uint8_t>(((n >> 16 ^ n >> 24) & 0xFF) + ((n >> 32 ^ product >> 8) & 0xFF));
+			n = (n >> 8) + (product << 32);
+			if(rng() != expected) return false;
 		}
 		return true;
 	}
-	static_assert(small_fast8_tiny_loops_use_seed_zero());
+	static_assert(mwc8_matches_one_big_number());
 
-	// The all-zero cases share seed 0's state instead of producing a stuck engine.
-	static_assert(SmallFast8{uint64_t{0xED000000u}} == SmallFast8{uint64_t{0}});
-	static_assert(SmallFast16{uint64_t{0x5EED000000000000ULL}} == SmallFast16{uint64_t{0}});
-
-	// Pinned wide-seed sequences. A change here changes users' replayed sequences.
-	static_assert(arrays_equal(prng_outputs(SmallFast8{(uint64_t{1} << 32) + 42}),
-		fixed_array<uint8_t, 6>{{0x06, 0xF3, 0x10, 0xCA, 0x50, 0x26}}));
-	static_assert(arrays_equal(prng_outputs(SmallFast16{(uint64_t{1} << 32) + 42}),
-		fixed_array<uint16_t, 6>{{0x7984, 0x7BD6, 0x4261, 0xFB52, 0xB2A9, 0xD630}}));
+	static_assert(arrays_equal(prng_outputs(Mwc8{uint64_t{0}}),
+		fixed_array<uint8_t, 6>{{0xB8, 0x4A, 0x2E, 0xC1, 0xFD, 0x8D}}));
+	static_assert(arrays_equal(prng_outputs(Mwc8{uint64_t{123}}),
+		fixed_array<uint8_t, 6>{{0xBA, 0xE8, 0x15, 0x1E, 0xB9, 0x9D}}));
+	static_assert(arrays_equal(prng_outputs(Mwc8{(uint64_t{1} << 32) + 42}),
+		fixed_array<uint8_t, 6>{{0xA6, 0x44, 0x1D, 0x87, 0xE5, 0xC3}}));
+	static_assert(arrays_equal(prng_outputs(Mwc8{UINT64_MAX}),
+		fixed_array<uint8_t, 6>{{0x10, 0x19, 0x46, 0xF2, 0x72, 0x32}}));
 
 	struct jsf64_state{
 		uint64_t a, b, c, d;

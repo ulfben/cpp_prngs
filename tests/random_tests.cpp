@@ -173,7 +173,7 @@ consteval bool engineStateApiIsConstexpr(){
 static_assert(engineStateApiIsConstexpr<RomuDuoJr>());
 static_assert(engineStateApiIsConstexpr<Konadare192>());
 static_assert(engineStateApiIsConstexpr<PCG32>());
-static_assert(engineStateApiIsConstexpr<SmallFast8>());
+static_assert(engineStateApiIsConstexpr<Mwc8>());
 static_assert(engineStateApiIsConstexpr<SmallFast16>());
 static_assert(engineStateApiIsConstexpr<SmallFast32>());
 static_assert(engineStateApiIsConstexpr<SmallFast64>());
@@ -201,7 +201,7 @@ using EnginesUnderTest = ::testing::Types<
     RomuDuoJr,
     Konadare192,
     PCG32,
-    SmallFast8,
+    Mwc8,
     SmallFast16,
     SmallFast32,
     SmallFast64,
@@ -939,7 +939,7 @@ template<class Rng, class Bound>
 struct accepts_bound<Rng, Bound, std::void_t<decltype(std::declval<Rng&>().next(std::declval<Bound>()))>> : std::true_type{};
 
 TEST(RandomBoundaryTest, SignedBoundsAreNeverNarrowed){
-    rnd::Random<SmallFast8> rng{42};
+    rnd::Random<Mwc8> rng{42};
 
     // The result has the bound's own type.
     static_assert(std::is_same_v<decltype(rng.next(300)), int>);
@@ -948,7 +948,7 @@ TEST(RandomBoundaryTest, SignedBoundsAreNeverNarrowed){
     static_assert(std::is_same_v<decltype(rng.next(std::int64_t{100})), std::int64_t>);
 
     // Bounds are never converted, so types that aren't fixed-width integers don't compile.
-    using Rng = rnd::Random<SmallFast8>;
+    using Rng = rnd::Random<Mwc8>;
     static_assert(accepts_bound<Rng, int>::value);
     static_assert(!accepts_bound<Rng, double>::value);
     static_assert(!accepts_bound<Rng, bool>::value);
@@ -974,7 +974,7 @@ TEST(RandomBoundaryTest, SignedBoundsAreNeverNarrowed){
 }
 
 TEST(RandomBoundaryTest, NarrowEngineSupportsWiderIntegerRequestsAndCollections){
-    using Rng = rnd::Random<SmallFast8>;
+    using Rng = rnd::Random<Mwc8>;
     Rng rng{std::uint8_t{123}};
 
     static_assert(std::is_same_v<decltype(rng.next(std::uint16_t{300})), std::uint16_t>);
@@ -1111,7 +1111,7 @@ TYPED_TEST(RandomTypedTest, WeightedIndexAccumulatesWithoutNarrowingOrOverflow){
 }
 
 TEST(RandomBoundaryTest, NarrowEngineAcceptsWideWeightsAndTotals){
-    using Rng = rnd::Random<SmallFast8>;
+    using Rng = rnd::Random<Mwc8>;
     const std::array<std::uint16_t, 2> weights{{200, 100}};
 
     Rng weighted_rng{std::uint8_t{123}};
@@ -1185,16 +1185,6 @@ TYPED_TEST(RandomTypedTest, ChildAdvancesParent){
     EXPECT_FALSE(parent == original);
 }
 
-TEST(RandomSeedTest, SmallFast8TinyLoopSeedsDoNotHangBoundedDraws){
-    // Seed 0x56D5CC61 used to land on a fixed point that outputs 0xB4 forever,
-    // which next(37) always rejects. It now gets seed 0's state.
-    rnd::Random<SmallFast8> rng{std::uint64_t{0x56D5CC61u}};
-    EXPECT_EQ(rng.engine(), SmallFast8{std::uint64_t{0}});
-    for(int i = 0; i < 64; ++i){
-        EXPECT_LT(rng.next(std::uint8_t{37}), 37u);
-    }
-}
-
 // -----------------------------------------------------------------------------
 // Invalid input: every broken precondition stops the program at the faulty
 // call, through assert() in debug builds and abort() in release builds.
@@ -1237,7 +1227,9 @@ TEST(ContractViolationDeathTest, WeightsThatChangeBetweenPassesStopTheProgram){
 }
 
 TEST(ContractViolationDeathTest, InvalidEngineStatesStopTheProgram){
-    EXPECT_DEATH((void) SmallFast8::from_state({0, 0, 0, 0}), "");
+    EXPECT_DEATH((void) Mwc8::from_state({0, 0, 0, 0, 0, 0}), "");
+    EXPECT_DEATH((void) Mwc8::from_state({255, 255, 255, 255, 255, 208}), ""); // the other state that never changes
+    EXPECT_DEATH((void) Mwc8::from_state({1, 2, 3, 4, 5, 209}), ""); // carry too large
     EXPECT_DEATH((void) SmallFast32::from_state({0, 0, 0, 0}), "");
     EXPECT_DEATH((void) RomuDuoJr::from_state({0, 0}), "");
     EXPECT_DEATH((void) Xoshiro256SS::from_state({0, 0, 0, 0}), "");
@@ -1288,7 +1280,7 @@ template<class Engine>
 class UnifiedSeedTest : public ::testing::Test{};
 
 using UnifiedSeedEngines = ::testing::Types<
-    SmallFast8, SmallFast16, SmallFast32, SmallFast64, PCG32,
+    Mwc8, SmallFast16, SmallFast32, SmallFast64, PCG32,
     RomuDuoJr, Konadare192, QuarkBurst64, Sirius64, Mx3, Xoshiro256SS>;
 TYPED_TEST_SUITE(UnifiedSeedTest, UnifiedSeedEngines);
 

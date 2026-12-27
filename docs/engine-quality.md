@@ -17,7 +17,7 @@ A busy game might draw a few thousand random numbers per frame. At 60 frames per
 
 A [pseudo-random number generator](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) (PRNG) is a small machine that keeps a few numbers in memory, its **state**. Every draw does two things: it scrambles the state into a new state, and it turns the state into an output. Nothing else goes in. The same state always produces the same sequence after it, which is why a replay or a procedural level can be rebuilt exactly.
 
-The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you start from. Each engine has a seeding routine that turns your seed into a starting state. Seed and state are often different sizes: every engine here takes a 64-bit seed (8 bytes), but the state ranges from 4 bytes (`SmallFast8`) to 32 bytes (`Xoshiro256SS`). An engine with less state than the seed must fold the seed down, so some different seeds necessarily lead to the same state. An engine with more state than the seed can only reach a small part of its possible states from a seed; that is fine, as long as the routine spreads the seeds out well.
+The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you start from. Each engine has a seeding routine that turns your seed into a starting state. Seed and state are often different sizes: every engine here takes a 64-bit seed (8 bytes), but the state ranges from 6 bytes (`Mwc8`) to 32 bytes (`Xoshiro256SS`). An engine with less state than the seed must fold the seed down, so some different seeds necessarily lead to the same state. An engine with more state than the seed can only reach a small part of its possible states from a seed; that is fine, as long as the routine spreads the seeds out well.
 
 ### Period: when the sequence repeats
 
@@ -29,9 +29,9 @@ Once a generator goes around its cycle, its numbers are no longer random in any 
 
 Generators come in two kinds when it comes to their period.
 
-**Some have a proven period.** Their design is simple enough to work out exactly how long the cycle is. `PCG32` repeats after exactly 2<sup>64</sup> draws, `Sirius64` likewise, and `Xoshiro256SS` after 2<sup>256</sup> − 1. Every seed gets the full period.
+**Some have a proven period.** Their design is simple enough to work out exactly how long the cycle is. `PCG32` repeats after exactly 2<sup>64</sup> draws, `Sirius64` likewise, `Xoshiro256SS` after 2<sup>256</sup> − 1, and `Mwc8` after about 2<sup>46.7</sup>. Every seed gets the full period.
 
-**Others are chaotic.** Their state is mixed in a way nobody can analyze exactly, so the state space breaks into many cycles of different lengths, and nobody can say which cycle a given seed lands on. What [can be calculated](https://www.pcg-random.org/posts/random-invertible-mapping-statistics.html) is the chance of landing on a short one. With 128 bits of state, the chance that a seed lands on a cycle shorter than 2<sup>56</sup> is about 1 in 2<sup>72</sup>: you could seed a generator a billion times a second for the age of the universe without expecting to see it once. With only 32 bits of state, short cycles are a real risk, and `SmallFast8` has to deal with them (see below).
+**Others are chaotic.** Their state is mixed in a way nobody can analyze exactly, so the state space breaks into many cycles of different lengths, and nobody can say which cycle a given seed lands on. What [can be calculated](https://www.pcg-random.org/posts/random-invertible-mapping-statistics.html) is the chance of landing on a short one. With 128 bits of state, the chance that a seed lands on a cycle shorter than 2<sup>56</sup> is about 1 in 2<sup>72</sup>: you could seed a generator a billion times a second for the age of the universe without expecting to see it once. With only 32 bits of state, short cycles are a real risk. That is one reason this library [no longer has `SmallFast8`](#why-it-replaced-smallfast8).
 
 Some chaotic designs also carry a counter in their state, one that adds the same large odd number every draw (in the literature this is known as a [Weyl counter](https://en.wikipedia.org/wiki/Weyl_sequence), made popular in PRNGs by Bernard Widynski's [Middle-Square Weyl Sequence RNG](https://arxiv.org/abs/1704.00358)). The counter can't repeat until it has gone around all of its values, so the whole generator can't either. `QuarkBurst64` and `Konadare192` work this way, which gives them a guaranteed minimum period of 2<sup>64</sup>, with an expected period far longer.
 
@@ -71,7 +71,7 @@ If you just want a default, start with `RomuDuoJr` on desktop or `SmallFast16` o
 
 | Engine | Output | State | Period | Published PractRand results | My PractRand results<sup>*</sup> |
 |--------|-------:|------:|--------|------------------------|------------------------|
-| [`SmallFast8`](../include/rnd/engines/small_fast8.hpp) | 8 bits | 4 bytes | largest cycles about 2<sup>31</sup>; some seeds much shorter | fails at 2<sup>28</sup><sup>[1]</sup> | **fails** at 2<sup>22</sup>–2<sup>24</sup> |
+| [`Mwc8`](../include/rnd/engines/mwc8.hpp) | 8 bits | 6 bytes | about 2<sup>46.7</sup>, guaranteed | none for this version | no failures to 2<sup>42</sup>, but [close](#mwc8) |
 | [`SmallFast16`](../include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | expected, about 2<sup>63</sup> | fails at 2<sup>47</sup><sup>[1]</sup> | **fails** at 2<sup>35</sup> |
 | [`PCG32`](../include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>45</sup><sup>[2]</sup>; one run fails at 2<sup>46</sup><sup>[3]</sup> | no failures to 2<sup>42</sup> |
 | [`SmallFast32`](../include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | expected, about 2<sup>126</sup> | no failures to 2<sup>47</sup><sup>[1]</sup> | no failures to 2<sup>42</sup> |
@@ -87,14 +87,11 @@ If you just want a default, start with `RomuDuoJr` on desktop or `SmallFast16` o
 
 All results are in bytes of output. "No failures to" means the test stopped there, not that the engine failed after.
 
-**Why my numbers for `SmallFast8` and `SmallFast16` are lower.** O'Neill tested them in 2018 with PractRand 0.93. I used 0.96. The check that catches both engines, `mod3n`, was added in 0.94, so her runs couldn't see what mine do. The engines are the same, and so are the constants.
+**Why my number for `SmallFast16` is lower.** O'Neill tested it in 2018 with PractRand 0.93. I used 0.96. The check that catches it, `mod3n`, was added in 0.94, so her run couldn't see what mine does. The engine is the same, and so are the constants.
 
-**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. Ten engines passed all four batteries. `SmallFast8` passed only `express`. SmokeRand picks its own random seeds. In PractRand I used 20 seeds for `SmallFast8`, 10 for `SmallFast16` and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>.
+**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. All engines passed all four batteries. SmokeRand picks its own random seeds. In PractRand I used 10 seeds for `SmallFast16`, and one each for `Mwc8` and `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>.
 
-**Neighboring seeds.** Games often use seeds like 0, 1, 2 and so on, so I tested those too, in two ways: only the first draw from each seed, and 256 generators taking turns. All engines passed both to 2<sup>36</sup> bytes, with two exceptions, both for first draws:
-
-- `SmallFast8` passed, but I stopped at 2<sup>32</sup> bytes. It has no more starting states than that.
-- `RomuDuoJr` fails at 2<sup>30</sup> bytes. To notice, you would have to create 134 million generators from consecutive seeds and use a single draw from each.
+**Neighboring seeds.** Games often use seeds like 0, 1, 2 and so on, so I tested those too, in two ways: only the first draw from each seed, and 256 generators taking turns. All engines passed both to 2<sup>36</sup> bytes, with one exception: on first draws, `RomuDuoJr` fails at 2<sup>30</sup> bytes. To notice, you would have to create 134 million generators from consecutive seeds and use a single draw from each.
 
 `PCG32` with neighboring streams also passed both.
 
@@ -113,7 +110,7 @@ This is how long a game would have to run to produce that much output, at 100 dr
 
 | Engine | Tested or failed at | Draws | Non-stop play |
 |--------|--------------------:|------:|--------------:|
-| `SmallFast8` | fails at 2<sup>22</sup>–2<sup>24</sup> bytes | 4–17 million | 12–47 minutes |
+| `Mwc8` | no failures to 2<sup>42</sup> bytes | 4.4 trillion | about 23 years |
 | `SmallFast16` | fails at 2<sup>35</sup> bytes | 17 billion | about a month |
 | 32-bit engines | no failures to 2<sup>42</sup> bytes | 1.1 trillion | almost 6 years |
 | 64-bit engines | no failures to 2<sup>42</sup> bytes | 550 billion | almost 3 years |
@@ -123,17 +120,37 @@ This is how long a game would have to run to produce that much output, at 100 dr
   - `Xoshiro256SS` has `jump()`, which skips 2<sup>128</sup> draws.
   - The others step through every draw.
 - **On AVR,** `SmallFast16` is a sound default. Few microcontroller games will ever draw 17 billion numbers.
-- **`SmallFast8` is fine for effects, enemy behavior and dice** in a small game. Its short cycles are a bigger practical risk than its test results; see [below](#smallfast8).
+- **`Mwc8` is the smallest,** and the cheapest for single draws and small ranges. It holds up far longer than `SmallFast16` in the tests. `SmallFast16` needs half as many draws when you want 32 or 64 bits.
 
-### SmallFast8
+### Mwc8
 
-The smallest engine, for when every byte of RAM counts. Its 4 bytes of state allow only about 4 billion states, split into cycles of different lengths; the two largest are about 2.3 and 1.7 billion draws long. About 1 seed in 13,000 repeats within a million draws. 23 seeds would land on loops of 10 states or fewer, and the engine replaces those with seed 0. That matters because a bounded draw throws away values that would cause bias and draws again: on a loop of a few states, it could get nothing but values it has to throw away, and never return.
+The smallest engine, for when RAM is scarce. It is a [multiply-with-carry](https://www.grc.com/otg/Marsaglia_MWC_Generators.pdf) generator, a design by George Marsaglia: multiply the oldest byte of the state by a constant, add what was carried over from last time, and keep the result as the newest byte. The output mixing comes from Alexey Voskov's [mwc40xxa8](https://github.com/alvoskov/SmokeRand/blob/main/generators/mwc40xxa8.c). That one has 5 bytes of state, and Voskov reports that PractRand fails it at 2<sup>34</sup> bytes. I added a byte, which needs a new multiplier, 209.
 
-PractRand 0.96 detects patterns after 2<sup>22</sup> to 2<sup>24</sup> draws, depending on the seed: 4 to 17 million. O'Neill's 2<sup>28</sup> comes from an older version without the check that catches it. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :) 
+The period is proven: the state steps through the numbers below a prime, 209 × 2<sup>40</sup> − 1, and every seed gets half of them, about 115 trillion draws. Two states would never change; no seed leads to them.
+
+PractRand had nothing to report up to 2<sup>41</sup> bytes. At 2<sup>42</sup>, where I stopped, it called one of its checks "very suspicious" and two "unusual". That is not a failure, but I expect one not far beyond. This is from a single seed; a second run is still to come.
+
+#### Why it replaced SmallFast8
+
+Until December 2026 the library's 8-bit engine was `SmallFast8`, [O'Neill's 8-bit version](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html) of Jenkins' generator.
+
+| | `SmallFast8` | `Mwc8` |
+|---|---|---|
+| State | 4 bytes | 6 bytes |
+| PractRand 0.96 | fails at 2<sup>22</sup>–2<sup>24</sup> bytes, 20 seeds | no failures to 2<sup>42</sup> |
+| SmokeRand | passes 1 of 4 batteries | passes all 4 |
+| Period | about 1 seed in 13,000 repeats within a million draws | 115 trillion draws for every seed |
+| One draw on an Arduboy | 2.8 µs | 3.3 µs |
+| `next(100)` on an Arduboy | 8.5 µs | 9.5 µs |
+| Seeding and one draw on an Arduboy | 68 µs | 109 µs |
+
+Two bytes of RAM and up to a microsecond per draw buy a generator that lasts at least 250,000 times longer in the test. A sketch also gets about 500 bytes larger, unless it already uses `rnd::seed::from_text`, which needs the same seed mixer.
+
+`SmallFast8` was good enough for most small games. For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :)
 
 ### SmallFast16
 
-O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/rand/smallprng.html), with her [tested constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). It holds up thousands of times longer than `SmallFast8` for twice the state, which makes it the default choice on AVR. PractRand 0.96 catches it at 2<sup>35</sup> bytes with all 10 seeds I tried, on a check that didn't exist when O'Neill's run reached 2<sup>47</sup>. Nobody has published how often its seeds land on short cycles; with 64 bits of state, short cycles should be rare.
+O'Neill's 16-bit version of [Jenkins' generator](https://burtleburtle.net/bob/rand/smallprng.html), with her [tested constants](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html). PractRand 0.96 catches it at 2<sup>35</sup> bytes with all 10 seeds I tried, on a check that didn't exist when O'Neill's run reached 2<sup>47</sup>. Nobody has published how often its seeds land on short cycles; with 64 bits of state, short cycles should be rare.
 
 ### PCG32
 

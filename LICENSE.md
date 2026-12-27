@@ -26,6 +26,7 @@ SOFTWARE.
 
 **Note:**  
 The file [`konadare192.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/konadare192.hpp) is based on [code by Pelle Evensen](https://mostlymangling.blogspot.com/) and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+The output mixing in [`mwc8.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/mwc8.hpp) is from [Alexey L. Voskov's mwc40xxa8](https://github.com/alvoskov/SmokeRand/blob/main/generators/mwc40xxa8.c), copyright (c) 2024-2026 Alexey L. Voskov, also under the MIT License.
 The `mx3` function in [`seeding.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/seeding.hpp) is [Jon Maiga's mx3](https://github.com/jonmaiga/mx3), which is released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 The file [`pcg32.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/pcg32.hpp) is based on [code by M.E. O'Neill](https://github.com/imneme/pcg-c-basic) and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 The file [`sirius64.hpp`](https://github.com/ulfben/cpp_prngs/blob/main/include/rnd/engines/sirius64.hpp) is a C++ port of [Matteo Zapparoli’s Sirius64](https://github.com/matteo65/Sirius64/blob/main/C/sirius64.c) and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

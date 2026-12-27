@@ -50,7 +50,7 @@ static_assert(rnd::detail::power_of_two_exponent(uint16_t{1024}) == 10);
 
 #ifndef RND_FAST_FLOAT
 constexpr bool validate_constexpr_double(){
-	rnd::Random<SmallFast8> random;
+	rnd::Random<Mwc8> random;
 	const double value = random.normalized<double>();
 	return value >= 0.0 && value < 1.0;
 }
@@ -65,20 +65,20 @@ void setup(){
 	auto romu = make_seeded<RomuDuoJr>();
 	auto sirius = make_seeded<Sirius64>();
 	auto mx3 = make_seeded<Mx3>();
-	auto small_fast_8 = make_seeded<SmallFast8>();
+	auto mwc_8 = make_seeded<Mwc8>();
 	auto small_fast_16 = make_seeded<SmallFast16>();
 	auto small_fast_32 = make_seeded<SmallFast32>();
 	auto small_fast_64 = make_seeded<SmallFast64>();
 	auto xoshiro = make_seeded<Xoshiro256SS>();
 
 	output = pcg() ^ konadare() ^ quarkburst() ^ romu() ^ sirius() ^ mx3() ^
-		small_fast_8() ^ small_fast_16() ^ small_fast_32() ^ small_fast_64() ^
+		mwc_8() ^ small_fast_16() ^ small_fast_32() ^ small_fast_64() ^
 		xoshiro();
 
 	// Exercise the shared Random<E> frontend across all supported result widths.
 	auto random_32 = make_seeded<rnd::Random<PCG32>>();
 	auto random_64 = make_seeded<rnd::Random<RomuDuoJr>>();
-	auto random_8 = make_seeded<rnd::Random<SmallFast8>>();
+	auto random_8 = make_seeded<rnd::Random<Mwc8>>();
 	auto random_16 = make_seeded<rnd::Random<SmallFast16>>();
 	uint8_t values[]{1, 2, 3, 4};
 	const uint8_t weights[]{0, 2, 0, 6};
