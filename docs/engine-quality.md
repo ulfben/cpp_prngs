@@ -30,7 +30,7 @@ The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you star
 
 The state is a fixed number of bits, so there is a limited number of states. Sooner or later the generator returns to a state it has been in before (the [pigeonhole principle](https://en.wikipedia.org/wiki/Pigeonhole_principle)), and from then on it repeats the same sequence forever. The number of draws before that happens is the **period** or **cycle length**.
 
-Once a generator goes around its cycle, its numbers are no longer random in any useful sense: you get exactly the same sequence again. A long period is necessary, but not enough: a simple counter has a perfect period and is useless as a random source.
+Once a generator goes around its cycle, its numbers are no longer random in any useful sense: you get exactly the same sequence again. The period needs to be long enough for what you're doing, but length alone says nothing about quality: a simple counter can have an enormous period and is useless as a random source.
 
 ### Guaranteed and expected periods
 
@@ -62,7 +62,7 @@ Results also depend on the version of the test suite, because newer versions add
 
 An engine's **output width** is how many random bits one draw produces: 8, 16, 32 or 64. It doesn't limit what you can ask for. When you need more bits than one draw gives, [`Random<E>`](../README.md#random-api) combines several draws.
 
-Asking for a number in a range, like `next(6)` for a die, is where many programs go wrong: `rand() % 6` makes some results more likely than others (**[modulo bias](https://www.pcg-random.org/posts/bounded-rands.html)**). `Random<E>` instead throws away the rare draw that would cause bias and draws again ([Lemire's method](https://arxiv.org/abs/1805.10941)), so every result in the range is equally likely. I checked that by counting: for every range up to 65,535 values, I gave `next()` all 65,536 values that 16 random bits can have, and every result came up equally often.
+Asking for a number in a range, like `next(6)` for a die, is where many programs go wrong: `rand() % 6` makes some results more likely than others (**[modulo bias](https://www.pcg-random.org/posts/bounded-rands.html)**). `Random<E>` instead throws away the rare draw that would cause bias and draws again ([Lemire's method](https://arxiv.org/abs/1805.10941)), so every result in the range is equally likely. I checked that by counting: for every range up to 65,535 values, I gave `next()` all 65,536 values that 16 random bits can have. Leaving out the draws it throws away, every result came up equally often.
 
 ### Independent streams
 
@@ -82,11 +82,11 @@ In December 2026 I put every engine in this library through three suites of stat
 
 The short answer to the second question is: probably not. But the testing taught me a few things about randomness that are worth knowing, and it made me change the library twice.
 
-### How good are the engines?
+### How much randomness does a game need?
 
-Every engine passed all four of the SmokeRand batteries I ran, and BigCrush, the largest battery in TestU01. I also had PractRand examine up to 4 TiB of output from each engine. All but one got through that without a failure.
+Suppose your game draws 100 random numbers every frame, at 60 frames per second. A hundred hours of play uses about 2 billion numbers.
 
-4 TiB is an absurd amount of random numbers for a game. Suppose your game draws 100 numbers every frame, at 60 frames per second, and never restarts its generator. This is how long it would have to run to use as many numbers as I tested:
+The tests go much further than that. PractRand examined up to 4 TiB of output from each engine, and all but one got through it without a failure. This is how long your game would have to run, without ever restarting its generator, to use as many numbers:
 
 | Engine | PractRand result | Draws | Non-stop play |
 |--------|------------------|------:|--------------:|
@@ -95,7 +95,9 @@ Every engine passed all four of the SmokeRand batteries I ran, and BigCrush, the
 | `Mwc8` (8 bits) | no failures in 4 TiB, but signs of weakness at the end | 4.4 trillion | about 23 years |
 | `SmallFast16` | **fails** at 32 GiB | 17 billion | about a month |
 
-That doesn't prove the engines are perfect. It does mean that their weaknesses, if they have any, are far away from anything a normal game does.
+Every engine also passed all four of the SmokeRand batteries I ran, and BigCrush, the largest battery in TestU01.
+
+That doesn't prove the engines are perfect. But for the amount of randomness a typical game uses, these are reassuring results. As you'll see, *how* you use a generator can matter as much as how much you draw from it.
 
 ### A long period is not enough
 
@@ -115,7 +117,9 @@ Does that make `SmallFast16` a bad engine? Not for what it's meant to do. It's t
 
 `Mx3` gives you every possible 64-bit number exactly once before it starts over. It never hands out a duplicate. That sounds like a strength, but think of rolling a die: if you never rolled the same number twice in a row, you'd soon suspect the die. Real randomness repeats itself now and then. With truly random 64-bit numbers you would expect to see the first duplicate after roughly 5 billion draws, so a generator that never produces one is, for that very reason, *less* random.
 
-In a game you'd have a hard time noticing. Dice rolls, floats and everything else that uses only a part of each number repeat just as they should. And if what you want is unique IDs, a generator that can't repeat is exactly the right tool. A flaw in one use can be a feature in another.
+So why did `Mx3` pass everything I ran? Because general test batteries can miss this. It takes a [specialized test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) that goes through terabytes of output and counts the duplicates. I haven't run that one on `Mx3`, but I don't need to: it can't produce any.
+
+In a game you'd have a hard time noticing. Dice rolls, floats and everything else that uses only a part of each number repeat just as they should. And if what you want is unique IDs, a generator that can't repeat is exactly the right tool, as long as all the IDs come from one generator that you never reseed. Two generators can give you the same ID. A flaw in one use can be a feature in another.
 
 ### Two bytes well spent
 
@@ -210,7 +214,9 @@ Its period of 2<sup>64</sup> draws is guaranteed. Each draw gives 32 bits, so a 
 
 *64-bit output, 32 bytes of state.*
 
-David Blackman and Sebastiano Vigna's [xoshiro256\*\*](https://prng.di.unimi.it/) comes with the strongest guarantees in the library. Its period is proven to be 2<sup>256</sup> − 1. `jump()` skips 2<sup>128</sup> draws at once, so you can split that period into 2<sup>128</sup> sequences that are guaranteed not to overlap. Choose it if you hand out generators to many threads or systems and want certainty rather than very good odds.
+David Blackman and Sebastiano Vigna's [xoshiro256\*\*](https://prng.di.unimi.it/) comes with the strongest guarantees in the library. Its period is proven to be 2<sup>256</sup> − 1. `jump()` skips 2<sup>128</sup> draws at once, so you can split that period into 2<sup>128</sup> sequences that are guaranteed not to overlap.
+
+Choose it if you want to give different threads or systems sequences that never overlap. The guarantee comes from `jump()`, not from the engine alone: start from one generator, and for each new sequence, copy the latest one and call `jump()` on the copy. Each sequence then has room for 2<sup>128</sup> draws. Generators that you seed separately are only very *unlikely* to overlap.
 
 It's also [equidistributed](https://en.wikipedia.org/wiki/Equidistributed_sequence) in four dimensions: every run of four consecutive outputs appears exactly once per period, except all zeros.
 
@@ -266,7 +272,7 @@ Despite its size it has a proven period, about 115 trillion draws for every seed
 
 An example of how little an engine needs: a counter, hashed on every draw with Jon Maiga's [mx3](https://github.com/jonmaiga/mx3), the same mixer that `from_text` uses. The design follows Maiga's own `mx3::random`. If you want to write an engine of your own, [read this one](../include/rnd/engines/mx3.hpp) first.
 
-It has an exact period of 2<sup>64</sup> and an instant `discard(n)`, and every seed is a position on the same cycle. A full 64-bit draw [never repeats](#never-repeating-yourself-is-a-pattern-too) within that period, which is handy if you want unique 64-bit IDs from a single generator. For everyday use, pick `Sirius64`, which has the same strengths and has also been tested independently.
+It has an exact period of 2<sup>64</sup> and an instant `discard(n)`, and every seed is a position on the same cycle. A full 64-bit draw [never repeats](#never-repeating-yourself-is-a-pattern-too) within that period, which is handy if you want unique 64-bit IDs from a single generator that you never reseed. For everyday use, pick `Sirius64`, which has the same strengths and has also been tested independently.
 
 ## Technical appendix: results and methods
 
@@ -343,7 +349,7 @@ Two bytes of RAM and up to a microsecond per draw buy a generator that lasts at 
 - **`Konadare192`:** the designer's results are not public; SmokeRand's are.
 - **`SmallFast64`:** uses the rotations 7, 13 and 37. O'Neill tested a 64-bit version to 2<sup>46</sup> bytes without failures, but her post doesn't say which rotations it used, so I can't claim that result for this engine. My own run found no failures to 2<sup>42</sup> bytes with these rotations.
 - **`SmallFast32`:** Jenkins checked that every 32-bit seed runs at least 2<sup>20</sup> draws without repeating. Jenkins' seeding only takes 32 bits, so it can reach only about 4 billion of the engine's starting states. To give every 64-bit seed its own start, this library spreads the upper 32 bits of larger seeds across the state; seeds that fit in 32 bits still get Jenkins' exact sequences. Jenkins' check doesn't cover those larger seeds, but with 128 bits of state the odds of a short cycle are as negligible for them as [for any other starting state](#guaranteed-and-expected-periods).
-- **`Mx3`:** SmokeRand's 64-bit collision test expects 24 repeated values in 6 TiB, and this engine never gives one.
+- **`Mx3`:** I haven't run SmokeRand's 64-bit [collision test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) on it, but it would fail. SplitMix64, which is also a counter run through a mixer that never gives the same result twice, fails after 6 TiB: the test expects 24 repeated values by then and finds none.
 
 ### Sources
 
