@@ -89,7 +89,11 @@ All results are in bytes of output. "No failures to" means the test stopped ther
 
 **Why my number for `SmallFast16` is lower.** O'Neill tested it in 2018 with PractRand 0.93. I used 0.96. The check that catches it, `mod3n`, was added in 0.94, so her run couldn't see what mine does. The engine is the same, and so are the constants.
 
-**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. All engines passed all four batteries. SmokeRand picks its own random seeds. In PractRand I used 10 seeds for `SmallFast16`, and one each for `Mwc8` and `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>.
+**How I tested.** In December 2026 I ran every engine through PractRand 0.96 and the four main [SmokeRand](https://github.com/alvoskov/SmokeRand) batteries (`express`, `brief`, `default` and `full`), using this library's own code and seeding. All engines passed all four batteries. SmokeRand picks its own random seeds. In PractRand I used 10 seeds for `SmallFast16`, two for `Mwc8`, both to 2<sup>42</sup> bytes, and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>.
+
+**BigCrush.** I also ran every engine through [TestU01](https://simul.iro.umontreal.ca/testu01/tu01.html)'s largest battery, once each. BigCrush is a fixed set of 106 tests that reads about 2<sup>40</sup> bytes and gives 160 results per engine. No engine failed. Four of the 1,760 results looked slightly odd, about as many as chance alone should give. I ran those four tests again with two new seeds each, and none of the odd results came back.
+
+No single test suite catches everything: `SmallFast16` passes BigCrush, but PractRand catches it on far less data.
 
 **Neighboring seeds.** Games often use seeds like 0, 1, 2 and so on, so I tested those too, in two ways: only the first draw from each seed, and 256 generators taking turns. All engines passed both to 2<sup>36</sup> bytes, with one exception: on first draws, `RomuDuoJr` fails at 2<sup>30</sup> bytes. To notice, you would have to create 134 million generators from consecutive seeds and use a single draw from each.
 
@@ -128,7 +132,7 @@ The smallest engine, for when RAM is scarce. It is a [multiply-with-carry](https
 
 The period is proven: the state steps through the numbers below a prime, 209 × 2<sup>40</sup> − 1, and every seed gets half of them, about 115 trillion draws. Two states would never change; no seed leads to them.
 
-PractRand had nothing to report up to 2<sup>41</sup> bytes. At 2<sup>42</sup>, where I stopped, it called one of its checks "very suspicious" and two "unusual". That is not a failure, but I expect one not far beyond. This is from a single seed; a second run is still to come.
+I ran two seeds in PractRand to 2<sup>42</sup> bytes, and neither failed. But at that point the same check (`DC6-9x1Bytes-1`) was "very suspicious" for both, so this is a real weakness and not bad luck. I expect a failure not far beyond. Up to 2<sup>40</sup> bytes there was nothing to report for either seed.
 
 #### Why it replaced SmallFast8
 
@@ -139,6 +143,7 @@ Until December 2026 the library's 8-bit engine was `SmallFast8`, [O'Neill's 8-bi
 | State | 4 bytes | 6 bytes |
 | PractRand 0.96 | fails at 2<sup>22</sup>–2<sup>24</sup> bytes, 20 seeds | no failures to 2<sup>42</sup> |
 | SmokeRand | passes 1 of 4 batteries | passes all 4 |
+| BigCrush | fails 10 of 106 tests | passes all |
 | Period | about 1 seed in 13,000 repeats within a million draws | 115 trillion draws for every seed |
 | One draw on an Arduboy | 2.8 µs | 3.3 µs |
 | `next(100)` on an Arduboy | 8.5 µs | 9.5 µs |
