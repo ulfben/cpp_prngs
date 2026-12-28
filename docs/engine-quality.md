@@ -16,7 +16,7 @@ I use as little math as possible. Powers of two (2<sup>32</sup>, 2<sup>64</sup>)
 | 2<sup>64</sup> | 18 quintillion | 585 years |
 | 2<sup>128</sup> | 3.4 × 10<sup>38</sup> | far longer than the age of the universe |
 
-A busy game might draw a few thousand random numbers per frame. At 60 frames per second and 1,000 draws per frame, it uses 2<sup>32</sup> numbers in about 20 hours of play.
+For the examples on this page, imagine a game that draws 100 random numbers per frame, at 60 frames per second. That is **6,000 random numbers every second**, for as long as the game runs. It's an insane rate! A game that keeps it up is busy doing something, and probably something silly, like picking a random direction for every single particle it spawns. Even so, it needs about 200 hours to use 2<sup>32</sup> numbers.
 
 ## Part 1: the basics
 
@@ -84,9 +84,9 @@ The short answer to the second question is: probably not. But the testing taught
 
 ### How much randomness does a game need?
 
-Suppose your game draws 100 random numbers every frame, at 60 frames per second. A hundred hours of play uses about 2 billion numbers.
+Take the example game from the start of this page, which draws 100 numbers per frame, or 6,000 every second. Even at that insane rate, a hundred hours of play uses only about 2 billion numbers.
 
-The tests go much further than that. PractRand examined up to 4 TiB of output from each engine, and all but one got through it without a failure. This is how long your game would have to run, without ever restarting its generator, to use as many numbers:
+The tests go much further than that. PractRand examined up to 4 TiB of output from each engine, and all but one got through it without a failure. This is how long the game would have to run, without ever restarting its generator, to use as many numbers:
 
 | Engine | PractRand result | Draws | Non-stop play |
 |--------|------------------|------:|--------------:|
