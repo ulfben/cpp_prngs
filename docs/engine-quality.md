@@ -114,7 +114,7 @@ Well, here's the entire `next()` function of [`Mx3`](#mx3):
 
 ```cpp
 constexpr result_type next() noexcept{
-    return rnd::seed::mx3(state_++);
+    return rnd::seed::mix(state_++);
 }
 ```
 
@@ -308,7 +308,7 @@ Despite its size it has a proven period, about 115 trillion draws for every seed
 
 *64-bit output, 8 bytes of state.*
 
-An example of how little an engine needs: a counter, hashed on every draw with [Jon Maiga](https://jonkagstrom.com/)'s [mx3](https://github.com/jonmaiga/mx3), the same mixer that I use for `from_text`. If you want to write an engine of your own, [read this one](../include/rnd/engines/mx3.hpp) first.
+An example of how little an engine needs: a counter, hashed on every draw with [Jon Maiga](https://jonkagstrom.com/)'s [mx3](https://github.com/jonmaiga/mx3), the same [seed mixer](../include/rnd/seeding.hpp) that I use for `from_text`. If you want to write an engine of your own, [read this one](../include/rnd/engines/mx3.hpp) first.
 
 Maiga is a game developer too, and has worked at DICE, King and Mojang. In 2020, Maiga [left a comment](https://mostlymangling.blogspot.com/2019/12/stronger-better-morer-moremur-better.html?showComment=1597310652247#c8180026353198703025) on the blog of Pelle Evensen, who designed [`Konadare192`](#konadare192), and got back corrections and a tougher test. That test led to the improved mx3 used here, and [Maiga's article about it](http://jonkagstrom.com/mx3/mx3_rev2.html) is a lovely example of how much a generous reader can help.
 
@@ -361,6 +361,8 @@ I also ran a deliberately weak generator, to make sure that the tests can catch 
 **The seed mixer.** `from_text`, `PCG32` and `Mwc8` all use the [mx3](https://github.com/jonmaiga/mx3) mixer to turn a seed into a starting point. So mx3 has to cope with the seeds people choose, such as 0, 1, 2 or an ID shifted into the upper bits. I tested it with a counter whose bits I rotated, reversed and flipped, in 256 combinations, an idea from Pelle Evensen's [RRC test](https://mostlymangling.blogspot.com/2019/01/better-stronger-mixer-and-test-procedure.html). All 256 passed PractRand to 2<sup>32</sup> bytes. MurmurHash3's mixer, which I ran for comparison, failed all 256 within 2<sup>24</sup> bytes.
 
 The test also caught a mistake of my own. An earlier version of the library used mx3 with a multiplier I had picked for fun. Fed a plain counter, it passed 2<sup>42</sup> bytes without a hint of trouble. But 32 of the 256 patterns failed, the first after only 2<sup>25</sup> bytes, so I went back to Maiga's original.
+
+Even a good mixer can have a blind spot that no test looked for. In 2026, Sophie Swett ([tswett](https://github.com/tswett)) [discovered](https://sophieswett.blogspot.com/2026/07/mixers-xsmtest-program-and-shift.html) that for mx3 and many similar mixers, doubling the input sometimes just shifts the output one bit to the left. For mx3 it happens to about 1 in 32 random inputs without the top bit set. The 256 patterns can't show it, because each one is tested by itself. The cure is simple: the library adds a constant to the input before mixing. In my test of 20 million random inputs, that brought the count from 313,715 to zero.
 
 **PractRand.** I used 10 seeds for `SmallFast16`, two for `Mwc8`, both to 2<sup>42</sup> bytes, and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>. `SmallFast16` failed at 2<sup>35</sup> bytes with all 10 seeds.
 

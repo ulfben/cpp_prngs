@@ -77,7 +77,7 @@ namespace rnd::detail::validation {
 		return PCG32::from_state({(inc + seed) * 6364136223846793005ULL + inc, inc});
 	}
 	static_assert(arrays_equal(prng_outputs(pcg32_seeded_as_original(42u, 54u)), pcg32_reference));
-	static_assert(PCG32{42u, 54u} == pcg32_seeded_as_original(rnd::seed::mx3(42u + rnd::seed::mx3(54u)), 54u));
+	static_assert(PCG32{42u, 54u} == pcg32_seeded_as_original(rnd::seed::mix(42u + rnd::seed::mix(54u)), 54u));
 
 	constexpr fixed_array<uint64_t, 6> quarkburst64_reference{{
 		0x0000060020000002ULL, 0x0403F68CF7217209ULL,

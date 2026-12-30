@@ -1,5 +1,5 @@
 #pragma once
-#include "../seeding.hpp" // the mx3 mixer
+#include "../seeding.hpp" // the mixer
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 
 /*
@@ -12,8 +12,8 @@
   period. All seeds share one cycle, but the seed is hashed, so nearby seeds
   start far apart.
 
-  The mixer is Jon Maiga's mx3 (revision 2). For where it comes from, see
-  ../seeding.hpp.
+  The mixer is Jon Maiga's mx3 (revision 2), with a constant added to its
+  input. For where it comes from, and why the constant, see ../seeding.hpp.
 
   The counter and seeding follow the random class in Maiga's code (CC0):
   https://github.com/jonmaiga/mx3
@@ -31,12 +31,6 @@ class Mx3 final{
 
     u64 state_;
 
-    // mx3 maps zero to zero, so without the added constant, seed 0 would
-    // start at state 0 and return 0 first.
-    static constexpr u64 hash_seed(u64 value) noexcept{
-        return rnd::seed::mx3(value + rnd::seed::mx3_multiplier);
-    }
-
     struct Direct final{}; // tag for from_state()
     // Private constructor to let from_state() bypass the seed hashing.
     constexpr Mx3(u64 state, Direct) noexcept : state_(state){}
@@ -51,7 +45,7 @@ public:
     constexpr Mx3() noexcept : Mx3(DEFAULT_SEED){}
 
     // Every seed, including zero, gets its own starting position.
-    explicit constexpr Mx3(seed_type value) noexcept : state_(hash_seed(value)){}
+    explicit constexpr Mx3(seed_type value) noexcept : state_(rnd::seed::mix(value)){}
 
     constexpr state_type state() const noexcept{
         return {state_};
@@ -66,11 +60,11 @@ public:
         seed(DEFAULT_SEED);
     }
     constexpr void seed(seed_type value) noexcept{
-        state_ = hash_seed(value);
+        state_ = rnd::seed::mix(value);
     }
 
     constexpr result_type next() noexcept{
-        return rnd::seed::mx3(state_++);
+        return rnd::seed::mix(state_++);
     }
 
     constexpr result_type operator()() noexcept{
