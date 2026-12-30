@@ -29,10 +29,11 @@
 namespace rnd::seed {
 
 	/*
-	  mx3 (revision 2) - a bijective 64-bit mixer, particularly useful for
-	  mixing regular inputs such as sequential seeds.
+	  mix - a bijective 64-bit mixer, particularly useful for mixing regular
+	  inputs such as sequential seeds.
 
-	  By Jon Maiga (CC0): https://github.com/jonmaiga/mx3
+	  It is mx3 (revision 2) by Jon Maiga (CC0), with a constant added to the
+	  input first: https://github.com/jonmaiga/mx3
 
 	  Maiga spent much of 2020 exploring how to empirically find good bit mixers,
 	  searching billions of candidate programs and tuning their constants:
@@ -50,10 +51,17 @@ namespace rnd::seed {
 	  in the original mx3. Maiga addressed these by adding an initial xor-shift
 	  and retuning the shift distances for revision 2:
 	  https://jonkagstrom.com/mx3/mx3_rev2.html
+
+	  The added constant is my change. Without it, 0 maps to 0, and mx3(2 * x)
+	  is sometimes almost the same as mx3(x) shifted left one bit. Sophie Swett
+	  (tswett) found this shift weakness in mx3 and similar mixers, and showed
+	  that changing the input with a constant removes it:
+	  https://sophieswett.blogspot.com/2026/07/mixers-xsmtest-program-and-shift.html
 	*/
 	inline constexpr uint64_t mx3_multiplier = 0xbea225f9eb34556dULL;
 
-	[[nodiscard]] constexpr uint64_t mx3(uint64_t x) noexcept{
+	[[nodiscard]] constexpr uint64_t mix(uint64_t x) noexcept{
+		x += mx3_multiplier; // reused as the offset, so there is only one constant
 		// The loop compiles smaller than the unrolled form on AVR, thanks to better register use.
 		for(int i = 0; i < 3; ++i){
 			x ^= x >> (i == 1 ? 29 : 32);
@@ -62,7 +70,7 @@ namespace rnd::seed {
 		return x ^ (x >> 29);
 	}
 
-	// FNV1a for string hashing, finished with mx3 so that similar texts
+	// FNV1a for string hashing, finished with mix so that similar texts
 	// ("level1", "level2") give unrelated seeds. Bytes are hashed as unsigned
 	// char, so the result does not depend on whether char is signed.
 	[[nodiscard]] constexpr uint64_t from_text(const char* text, size_t length) noexcept{
@@ -71,7 +79,7 @@ namespace rnd::seed {
 			hash ^= static_cast<uint64_t>(static_cast<unsigned char>(text[i]));
 			hash *= 1099511628211ULL;
 		}
-		return mx3(hash);
+		return mix(hash);
 	}
 
 	// String literals and other char arrays. A terminating '\0' is not hashed,

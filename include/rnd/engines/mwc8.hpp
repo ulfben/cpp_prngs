@@ -1,6 +1,6 @@
 #pragma once
 #include "../detail/contract.hpp"
-#include "../seeding.hpp" // the mx3 mixer
+#include "../seeding.hpp" // the seed mixer
 #include <stdint.h> // AVR-libc provides <stdint.h>, but not the C++ <cstdint> wrapper.
 /*
   Mwc8 PRNG - 8-bit output and 6 bytes of state, for 8-bit microcontrollers.
@@ -62,7 +62,7 @@ private:
 	}
 
 	static constexpr state_type seed_state(uint64_t seed) noexcept{
-		const uint64_t v = rnd::seed::mx3(seed + rnd::seed::mx3_multiplier);
+		const uint64_t v = rnd::seed::mix(seed);
 		const uint32_t low = static_cast<uint32_t>(v) ^ static_cast<u16>(v >> 48); // fold 64 bits into 48
 		const u16 high = static_cast<u16>(v >> 32);
 		// Scale the last byte to a carry from 1 to 207, which avoids both states that never change.
