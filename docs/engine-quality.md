@@ -16,15 +16,17 @@ I use as little math as possible. Powers of two (2<sup>32</sup>, 2<sup>64</sup>)
 | 2<sup>64</sup> | 18 quintillion | 585 years |
 | 2<sup>128</sup> | 3.4 × 10<sup>38</sup> | far longer than the age of the universe |
 
-For the examples on this page, imagine a game that draws 100 random numbers per frame, at 60 frames per second. That is **6,000 random numbers every second**, for as long as the game runs. It's an insane rate! A game that keeps it up is busy doing something, and probably something silly, like picking a random direction for every single particle it spawns. Even so, it needs about 200 hours to use 2<sup>32</sup> numbers.
+Imagine a game that draws 100 random numbers per frame, at 60 frames per second. That is **6,000 random numbers every second**, for as long as the game runs. That's... a game that's busy doing something silly, like picking a random direction for every single particle it spawns. But even at this insane rate, the game would need about 200 hours to draw 2<sup>32</sup> numbers.
 
 ## Part 1: the basics
 
 ### Seed and state
 
-A [pseudo-random number generator](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) (PRNG) is a small machine that keeps a few numbers in memory, its **state**. Every draw does two things: it scrambles the state into a new state, and it turns the state into an output. Nothing else goes in. The same state always produces the same sequence after it, which is why a replay or a procedural level can be rebuilt exactly.
+A [pseudo-random number generator](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) (PRNG) is a small machine that keeps a few numbers in memory, its **state**. Every draw does two things: it scrambles the state into a new state, and it turns the state into an output. That is all. The same state always produces the same sequence after it, which is why a replay or a procedural level can be rebuilt exactly.
 
 The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you start from. Each engine has a seeding routine that turns your seed into a starting state. Seed and state are often different sizes: every engine here takes a 64-bit seed (8 bytes), but the state ranges from 6 bytes (`Mwc8`) to 32 bytes (`Xoshiro256SS`). An engine with less state than the seed must fold the seed down, so some different seeds necessarily lead to the same state. An engine with more state than the seed can only reach a small part of its possible states from a seed; that is fine, as long as the routine spreads the seeds out well.
+
+**Advanced use**: If you really want to explore the full 256-bit state space of `Xoshiro256SS`, you can! All engines expose their internal state through `get_state()` and `from_state()`. The 64-bit seed is just a convenient way to get started.
 
 ### Period: when the sequence repeats
 
@@ -32,7 +34,7 @@ The state is a fixed number of bits, so there is a limited number of states. Soo
 
 Once a generator goes around its cycle, its numbers are no longer random in any useful sense: you get exactly the same sequence again. The period needs to be long enough for what you're doing, but length alone says nothing about quality: a simple counter can have an enormous period and is useless as a random source.
 
-### Guaranteed and expected periods
+#### Guaranteed and expected periods
 
 Generators come in two kinds when it comes to their period.
 
@@ -66,7 +68,12 @@ Asking for a number in a range, like `next(6)` for a die, is where many programs
 
 ### Independent streams
 
-Games often want several generators that don't influence each other: one for loot, one for weather. That takes two things. Their sequences shouldn't **overlap**, or one generator will sooner or later repeat what the other one already said. With a long period and well-spread seeds, that is vanishingly unlikely. And their numbers shouldn't be **related** in some other way. Two sequences can be completely separate and still follow each other, for example if one always gives the other's number plus one. Good engines and well-mixed seeds make that unlikely too, but it has to be tested; [Part 2](#a-good-engine-needs-good-seeding) shows what happens when the seeds aren't mixed. That's why `rnd::seed::from_text("loot")` and `from_text("weather")` [mix the text into unrelated seeds](../README.md#choosing-a-seed), and why most engines mix the seed before using it.
+Games often want several generators that don't influence each other: one for loot, one for weather. That takes two things:
+
+1. **Their sequences shouldn't overlap.** Otherwise, one generator will sooner or later repeat what the other one already said. With a long period and well-spread seeds, that is vanishingly unlikely.
+2. **Their sequences shouldn't be correlated.** Two sequences can be completely separate and still be related, for example if one always gives the other's number plus one. Good engines and well-mixed seeds make that unlikely too, but it has to be tested. [Part 2](#a-good-engine-needs-good-seeding) shows what happens when the seeds aren't mixed.
+
+That's why `rnd::seed::from_text("loot")` and `from_text("weather")` [mix the text into unrelated seeds](../README.md#choosing-a-seed), and why most engines mix the seed before using it.
 
 [`PCG32`](https://www.pcg-random.org/) also has a second seed argument, the *stream*, which picks one of 2<sup>63</sup> separate sequences.
 
@@ -99,11 +106,31 @@ Every engine also passed all four of the SmokeRand batteries I ran, and BigCrush
 
 That doesn't prove the engines are perfect. But for the amount of randomness a typical game uses, these are reassuring results. As you'll see, *how* you use a generator can matter as much as how much you draw from it.
 
-### A long period is not enough
+### How little does a PRNG need?
 
-Take a 64-bit number and add one to it on every draw: 0, 1, 2, 3... It runs for 18 quintillion draws before it repeats, exactly as long as `PCG32`. Nobody would call it random.
+While working on this library, I got curious: what if I took a simple counter and ran its values through a good [hash function](https://en.wikipedia.org/wiki/Hash_function)? How good a PRNG would that be?
 
-Now run every number through a good [hash function](https://en.wikipedia.org/wiki/Hash_function) before handing it out. That's all [`Mx3`](#mx3) is, and it passed every suite I ran. The counter provides the period and the hash provides the randomness. They are two separate qualities, and a generator needs both. When somebody advertises an enormous period, they have only told you about one of them.
+Well, here's the entire `next()` function of [`Mx3`](#mx3):
+
+```cpp
+constexpr result_type next() noexcept{
+    return rnd::seed::mx3(state_++);
+}
+```
+
+That's it! The state is a 64-bit counter, giving us a guaranteed period of 2<sup>64</sup>, and the hash scrambles each value before we return it.
+
+And this thing passed every test suite I ran, including 4 TiB of PractRand.
+
+Of course, it has some interesting peculiarities...
+
+### Never repeating yourself is a pattern too
+
+`Mx3` gives you every possible 64-bit number exactly once before it starts over. It never hands out a duplicate. That sounds like a strength, but think of rolling a die: if you never rolled the same number twice in a row, you'd soon suspect the die. Real randomness repeats itself now and then. With truly random 64-bit numbers you would expect to see the first duplicate after roughly 5 billion draws (see the [birthday paradox](https://en.wikipedia.org/wiki/Birthday_problem)), so a generator that never produces one is, for that very reason, *less* random.
+
+So why did `Mx3` pass everything I ran? Because general test batteries can miss this. It takes a [specialized test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) that goes through terabytes of output and counts the duplicates. I haven't run that one on `Mx3`, but I don't need to: it can't produce any.
+
+In a game you'd have a hard time noticing. Dice rolls, floats and everything else that uses only a part of each number repeat just as they should. And if what you want is unique IDs, a generator that can't repeat is exactly the right tool (as long as all the IDs come from one generator that you never reseed). Ergo: a flaw in one use case, can be a feature in another.
 
 ### Passing one test suite doesn't mean passing them all
 
@@ -112,14 +139,6 @@ Now run every number through a good [hash function](https://en.wikipedia.org/wik
 The tests keep improving, too. When Melissa O'Neill tested this same algorithm in 2018, PractRand found nothing until 128 TiB. Newer versions of PractRand include a check that hers didn't have, and that check is the one that catches it at 32 GiB. The engine hadn't changed at all. The tests had just become better at looking.
 
 Does that make `SmallFast16` a bad engine? Not for what it's meant to do. It's there for small computers like the Arduino and the Arduboy, and few games on those will ever draw 17 billion numbers. A test detecting a pattern is not the same as a player noticing one.
-
-### Never repeating yourself is a pattern too
-
-`Mx3` gives you every possible 64-bit number exactly once before it starts over. It never hands out a duplicate. That sounds like a strength, but think of rolling a die: if you never rolled the same number twice in a row, you'd soon suspect the die. Real randomness repeats itself now and then. With truly random 64-bit numbers you would expect to see the first duplicate after roughly 5 billion draws, so a generator that never produces one is, for that very reason, *less* random.
-
-So why did `Mx3` pass everything I ran? Because general test batteries can miss this. It takes a [specialized test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) that goes through terabytes of output and counts the duplicates. I haven't run that one on `Mx3`, but I don't need to: it can't produce any.
-
-In a game you'd have a hard time noticing. Dice rolls, floats and everything else that uses only a part of each number repeat just as they should. And if what you want is unique IDs, a generator that can't repeat is exactly the right tool, as long as all the IDs come from one generator that you never reseed. Two generators can give you the same ID. A flaw in one use can be a feature in another.
 
 ### Two bytes well spent
 
