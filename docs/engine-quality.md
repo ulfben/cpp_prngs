@@ -26,7 +26,7 @@ A [pseudo-random number generator](https://en.wikipedia.org/wiki/Pseudorandom_nu
 
 The **[seed](https://en.wikipedia.org/wiki/Random_seed)** is the number you start from. Each engine has a seeding routine that turns your seed into a starting state. Seed and state are often different sizes: every engine here takes a 64-bit seed (8 bytes), but the state ranges from 6 bytes (`Mwc8`) to 32 bytes (`Xoshiro256SS`). An engine with less state than the seed must fold the seed down, so some different seeds necessarily lead to the same state. An engine with more state than the seed can only reach a small part of its possible states from a seed; that is fine, as long as the routine spreads the seeds out well.
 
-**Advanced use**: If you really want to explore the full 256-bit state space of `Xoshiro256SS`, you can! All engines expose their internal state through `get_state()` and `from_state()`. The 64-bit seed is just a convenient way to get started.
+**Advanced use**: If you really want to explore the full 256-bit state space of `Xoshiro256SS`, you can! All engines expose their internal state through `get_state()` and `from_state()`. The 64-bit seed is just a convenient (and fully sensible!) way to get started.
 
 ### Period: when the sequence repeats
 
@@ -134,15 +134,17 @@ In a game you'd have a hard time noticing. Dice rolls, floats and everything els
 
 ### Passing one test suite doesn't mean passing them all
 
-`SmallFast16` passes BigCrush, a respected and demanding test. PractRand catches the same engine after 32 GiB, much less data than BigCrush reads. Neither suite is wrong. They look for different kinds of patterns, so "passes BigCrush" tells you what those tests didn't find, not that there is nothing to find.
+`SmallFast16` passes BigCrush, a respected and demanding test suite, yet PractRand finds problems after just 32 GiB, considerably less data than BigCrush examines. The suites look for different kinds of patterns, which is why it's worth running more than one.
 
-The tests keep improving, too. When Melissa O'Neill tested this same algorithm in 2018, PractRand found nothing until 128 TiB. Newer versions of PractRand include a check that hers didn't have, and that check is the one that catches it at 32 GiB. The engine hadn't changed at all. The tests had just become better at looking.
+When Melissa O'Neill tested this same algorithm in 2018, PractRand found nothing until 128 TiB! The algorithm hasn't changed since then, but PractRand has gained new tests, including `mod3n`, which now catches it at a mere 32 GiB.
 
-Does that make `SmallFast16` a bad engine? Not for what it's meant to do. It's there for small computers like the Arduino and the Arduboy, and few games on those will ever draw 17 billion numbers. A test detecting a pattern is not the same as a player noticing one.
+Despite this I'm quite comfortable keeping `SmallFast16` in the library. It's intended for small computers like the Arduino and the Arduboy, where drawing 17 billion random numbers would take more than half a year of continuous play, even at 1,000 draws per second. :) 
+
+I was considerably less comfortable with the library's old 8-bit engine...
 
 ### Two bytes well spent
 
-The testing did persuade me to replace one engine. The library's 8-bit engine used to be `SmallFast8`. It failed the tests early, and an unlucky seed could make it start repeating itself within a million draws. Its replacement, `Mwc8`, is a different design that needs two more bytes of RAM:
+The library's old 8-bit engine, `SmallFast8`, failed the tests early, and an unlucky seed could make it start repeating itself within a million draws. I replaced it with `Mwc8`, a different design that needs two more bytes of RAM:
 
 | | Old `SmallFast8` | New `Mwc8` |
 |---|---|---|
@@ -153,9 +155,12 @@ The testing did persuade me to replace one engine. The library's 8-bit engine us
 | Guaranteed period | none | about 115 trillion draws |
 | One draw on an Arduboy | 2.8 µs | 3.3 µs |
 
-The better design does part of the work, but the bytes matter as well. When I tried the new design at smaller sizes, the 4-byte version failed at about 1 GiB and the 5-byte version at about 8 GiB. With 6 bytes I found no failure in 4 TiB.
+Some of that improvement comes from the new design, but I was curious about how much the extra memory mattered. Following Melissa O'Neill's [usual adage: "always test a small one"](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html), I tried the same design with 4 bytes of state, which failed at about 1 GiB, and with 5 bytes, which failed at about 8 GiB. With 6 bytes I found no failure in 4 TiB!
 
-It isn't flawless. Near 4 TiB PractRand was getting suspicious of `Mwc8` too, and I expect it to fail not far beyond. The weakness isn't gone, just pushed very far away. The [full comparison](#smallfast8-and-mwc8) is in the appendix, including what the change costs.
+PractRand was starting to get suspicious of `Mwc8` towards the end of that run, so I suspect we haven't eliminated the weakness so much as pushed it several orders of magnitude further out. That's more than 250,000 times as many draws as `SmallFast8` - not bad for two bytes of RAM!
+
+The [full comparison](#smallfast8-and-mwc8) is in the appendix.
+
 
 ### A good engine needs good seeding
 
