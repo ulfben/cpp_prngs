@@ -164,26 +164,28 @@ The [full comparison](#smallfast8-and-mwc8) is in the appendix.
 
 ### A good engine needs good seeding
 
-Imagine a world divided into thousands of regions, where each region gets its own generator, seeded with the region's number: 0, 1, 2 and so on. The regions should look unrelated, even though their seeds are almost the same.
+Imagine a world divided into thousands of regions, where each region gets its own generator, seeded with the region's number: 0, 1, 2 and so on. We'd like those regions to look unrelated, even though their seeds are almost identical.
 
-Published tests rarely check this. They usually follow one long sequence from a single start. So I tested it in two ways: by looking at only the first number from each seed, and by letting 256 generators with neighboring seeds take turns.
+Published tests rarely explore this kind of use. They typically follow one long sequence from a single starting point, so I ran two additional experiments: looking at only the first number from each seed, and letting 256 generators with neighboring seeds take turns.
 
-`PCG32` and `Sirius64` failed both within 1 MiB. These are the same two engines that pass everything else. The algorithms were fine, but this library handed them their seeds almost untouched, so neighboring seeds gave related numbers. I changed the library to scramble the seed first, and both engines now pass.
+To my surprise, both `PCG32` and `Sirius64` failed both experiments within 1 MiB! There was nothing wrong with the algorithms themselves; I was handing them their seeds almost untouched. Once I started mixing the seeds, both passed.
 
-One failure remains. If you create about 134 million `RomuDuoJr` generators from consecutive seeds, and draw a single number from each, PractRand can tell. I wouldn't worry about it.
+There is one remaining failure: if you seed `RomuDuoJr` 134 million times with consecutive integers, drawing exactly one number each time, PractRand can tell that something isn't quite right.
 
-If you write or borrow a generator of your own, test it the way your game will use it, and not just as one long sequence.
+If that describes your game, I'd love to know what you're making. :)
+
+More seriously, if you write or borrow a generator of your own, test it the way you intend to use it. A generator that produces an excellent long sequence doesn't necessarily produce excellent short sequences from neighboring seeds.
 
 ### When does quality matter?
 
-For perspective: [Doom](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/m_random.c) (1993) read its random numbers from a fixed table of 256 bytes, so its sequence repeated every *256 draws*! One shotgun blast takes about 40 random numbers by itself, so in an active firefight its generator went around its whole cycle more than 10 times a second. And that game... did alright. :)
+For perspective: [Doom (1993)](https://en.wikipedia.org/wiki/Doom_(1993_video_game))  read its random numbers from a [fixed table of 256 bytes](https://github.com/id-Software/DOOM/blob/a77dfb96cb91780ca334d0d4cfd86957558007e0/linuxdoom-1.10/m_random.c#L31-L61), so its sequence repeated every *256 draws*! A single [shotgun blast](https://github.com/id-Software/DOOM/blob/a77dfb96cb91780ca334d0d4cfd86957558007e0/linuxdoom-1.10/p_pspr.c#L669-L688) into a wall consumes 49 random numbers between [damage, pellet spread](https://github.com/id-Software/DOOM/blob/a77dfb96cb91780ca334d0d4cfd86957558007e0/linuxdoom-1.10/p_pspr.c#L626-L640) and [impact effects](https://github.com/id-Software/DOOM/blob/a77dfb96cb91780ca334d0d4cfd86957558007e0/linuxdoom-1.10/p_mobj.c#L812-L831). That's six shotgun blasts to exhaust the entire random number table. In a busy firefight, Doom could "run out of randomness" dozens of times in a matter of seconds. And that game... did alright. :)
 
 A test suite looks at billions of numbers at once, searching for any pattern at all. Your players see a few numbers at a time, through the rules of your game. For loot, damage, particles and enemy decisions, any engine here is more than good enough.
 
-Quality is worth a thought when your game makes a weakness easier to see than it is in the raw numbers:
+There are, however, a few situations where I'd pay closer attention to my choice of generator:
 
 - **You draw enormous amounts.** Simulating millions of matches to balance your game is closer to what the test suites do than to what a player does.
-- **You use many generators for a few draws each.** One per region, tile or enemy, for instance. Then the seeding matters more than the engine.
+- **You use many generators for a few draws each.** One per region, tile or enemy, for instance. How you seed them may matter more than which engine you choose. Make sure to use well-mixed seeds.
 - **Your draws follow a strict rhythm.** If every enemy takes exactly two numbers, one for its type and one for its loot, you depend on every other number being random by itself. See [Independent streams](#independent-streams).
 - **Somebody gains by guessing the next number.** Then you need a cryptographically secure generator, and none of the engines here will do.
 
