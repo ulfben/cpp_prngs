@@ -1,0 +1,66 @@
+# Same test as: smokerand default SmallFast8.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'default' battery report ====================
+Generator name:    rnd::SmallFast8
+Output size, bits: 32
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_utI3ETFeL9Q4YhOIzYvtl2R4/6FTH8qOrqC2vqpfwYc=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq              0.0826159          0.467 Ok                 3
+    2 byte_freq                  0.426022          0.993 Ok                 3
+    3 word16_freq                 2.96576       4.58e-08 SUSPICIOUS         2
+    4 bspace64_1d                     591       1.94e-19 FAIL               1
+    5 bspace32_1d                   32672          0.701 Ok                 4
+    6 bspace32_1d_high              32860          0.304 Ok                 5
+    7 bspace32_2d                      47          0.120 Ok                 1
+    8 bspace32_2d_high                 57          0.004 Ok                 4
+    9 bspace21_3d                      49          0.070 Ok                 7
+   10 bspace21_3d_high                 50          0.053 Ok                 8
+   11 bspace16_4d                      51          0.039 Ok                 8
+   12 bspace16_4d_high                 43          0.284 Ok                 2
+   13 bspace8_8d                       41          0.397 Ok                 6
+   14 bspace8_8d_high                  41          0.397 Ok                 7
+   15 bspace4_8d_dec                    5          0.516 Ok                 7
+   16 bspace4_16d                      43          0.284 Ok                 2
+   17 bspace4_16d_high                 39          0.521 Ok                 5
+   18 collover20_2d                  5779          0.103 Ok                 8
+   19 collover20_2d_high             6061       3.67e-07 SUSPICIOUS         7
+   20 collover13_3d                 11356          0.544 Ok                 2
+   21 collover13_3d_high            11435          0.264 Ok                 2
+   22 collover8_5d                   5648          0.682 Ok                 3
+   23 collover8_5d_high              5660          0.623 Ok                 8
+   24 collover5_8d                   5578          0.920 Ok                 6
+   25 collover5_8d_high              5685          0.493 Ok                 6
+   26 collover2_20d                  5561          0.949 Ok                 3
+   27 collover2_20d_high             5759          0.159 Ok                 5
+   28 gap_inv8                    11.3723       2.30e-29 FAIL               3
+   29 gap_inv512                  59.5393              0 FAIL               1
+   30 gap16_count0                1.39718          0.081 Ok                 6
+   31 hamming_distr               3.20095          0.053 Ok                 6
+   32 hamming_ot                  2.32667          0.010 Ok                 8
+   33 hamming_ot_low1             1.92487          0.027 Ok                 1
+   34 hamming_ot_low8            0.508297          0.306 Ok                 5
+   35 hamming_ot_values        -0.0312197          0.512 Ok                 1
+   36 hamming_ot_u128           -0.399028          0.655 Ok                 7
+   37 hamming_ot_u256            0.998298          0.159 Ok                 2
+   38 hamming_ot_u512           -0.182759          0.573 Ok                 7
+   39 linearcomp_high               50000          0.667 Ok                 4
+   40 linearcomp_mid                49999          0.167 Ok                 4
+   41 linearcomp_low                50000          0.667 Ok                 8
+   42 matrixrank_4096            0.749119          0.688 Ok                 5
+   43 matrixrank_4096_low8        3.04665          0.218 Ok                 3
+   44 maxoft_4d                   99053.8          0.983 Ok                 4
+   45 maxoft_8d                   97923.5   1 - 1.49e-06 SUSPICIOUS         6
+   46 maxoft_16d                  96153.7   1 - 1.52e-18 FAIL               5
+   47 maxoft_32d                  93566.2   1 - 3.07e-49 FAIL               1
+   48 mod3                        101.992              0 FAIL               4
+-------------------------------------------------------------------------------
+Passed:        39
+Suspicious:    3
+Failed:        6
+Quality (0-4): 0.00 (very bad)
+Elapsed time:  00:01:40
+Used seed:     _08_utI3ETFeL9Q4YhOIzYvtl2R4/6FTH8qOrqC2vqpfwYc=

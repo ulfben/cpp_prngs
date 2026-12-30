@@ -1,0 +1,46 @@
+# Same test as: smokerand brief RomuDuoJr.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'brief' battery report ====================
+Generator name:    rnd::RomuDuoJr
+Output size, bits: 64
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_Xj9UNBdZ+1hRb+2OhU3xzHhSKxSGdEcdEPpDZSfPr/4=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq                0.50103          0.308 Ok                 1
+    2 byte_freq                  0.917911          0.368 Ok                 2
+    3 bspace64_1d                     149          0.796 Ok                 6
+    4 bspace32_1d                   16233          0.880 Ok                 5
+    5 bspace32_1d_high              16477          0.232 Ok                 1
+    6 bspace32_2d                      16          0.779 Ok                 5
+    7 bspace21_3d                      22          0.279 Ok                 3
+    8 bspace16_4d                      24          0.157 Ok                 7
+    9 bspace8_8d                       17          0.703 Ok                 2
+   10 bspace4_8d_dec                    7          0.146 Ok                 6
+   11 collover20_2d                  3472          0.144 Ok                 8
+   12 collover13_3d                  6749          0.807 Ok                 6
+   13 collover8_5d                   3284          0.985 Ok                 5
+   14 collover5_8d                   3358          0.813 Ok                 4
+   15 gap_inv8                    1.89232          0.214 Ok                 7
+   16 gap_inv512                 0.902678          0.839 Ok                 8
+   17 gap16_count0              -0.453867          0.675 Ok                 4
+   18 hamming_distr                1.8743          0.919 Ok                 7
+   19 hamming_ot_low1           -0.181504          0.572 Ok                 4
+   20 hamming_ot_values          0.281973          0.389 Ok                 3
+   21 hamming_ot_u128           -0.247539          0.598 Ok                 3
+   22 linearcomp_high               24999          0.167 Ok                 1
+   23 linearcomp_mid                24999          0.167 Ok                 5
+   24 linearcomp_low                25000          0.667 Ok                 8
+   25 maxoft_4d                   99376.5          0.918 Ok                 2
+   26 maxoft_8d                    100052          0.453 Ok                 2
+   27 maxoft_16d                   100239          0.295 Ok                 4
+   28 mod3                        1.01645          0.155 Ok                 3
+-------------------------------------------------------------------------------
+Passed:        28
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:00:20
+Used seed:     _08_Xj9UNBdZ+1hRb+2OhU3xzHhSKxSGdEcdEPpDZSfPr/4=

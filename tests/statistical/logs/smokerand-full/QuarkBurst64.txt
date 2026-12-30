@@ -1,0 +1,83 @@
+# Same test as: smokerand full QuarkBurst64.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'full' battery report ====================
+Generator name:    rnd::QuarkBurst64
+Output size, bits: 64
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_QuOzl87Oetsuv4+raRv96UwFNcaWQ9taE5lVa48d7s4=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq               0.774925          0.219 Ok                 5
+    2 byte_freq                  0.843707          0.475 Ok                 5
+    3 word16_freq                 1.09118          0.185 Ok                 5
+    4 bspace64_1d                    1007          0.404 Ok                 1
+    5 bspace32_1d                   32592          0.834 Ok                 2
+    6 bspace32_1d_high              32486          0.940 Ok                 7
+    7 bspace32_2d                    1004          0.441 Ok                 5
+    8 bspace32_2d_high                988          0.640 Ok                 3
+    9 bspace21_3d                     815          0.290 Ok                 1
+   10 bspace21_3d_high                768          0.868 Ok                 1
+   11 bspace16_4d                     771          0.843 Ok                 8
+   12 bspace16_4d_high                791          0.616 Ok                 8
+   13 bspace8_8d                      819          0.244 Ok                 8
+   14 bspace8_8d_high                 816          0.279 Ok                 7
+   15 bspace4_8d_dec                    4          0.751 Ok                 6
+   16 bspace4_16d                     776          0.796 Ok                 6
+   17 bspace4_16d_high                783          0.719 Ok                 3
+   18 bspace64_1d_c256               3047          0.670 Ok                 2
+   19 bspace32_2d_c256               3062          0.567 Ok                 2
+   20 bspace32_2d_c256_high          3118          0.200 Ok                 6
+   21 bspace21_3d_c256               3067          0.531 Ok                 1
+   22 bspace21_3d_c256_high          3121          0.186 Ok                 3
+   23 bspace16_4d_c256               3076          0.466 Ok                 5
+   24 bspace16_4d_c256_high          3149          0.081 Ok                 6
+   25 bspace8_8d_c256                3092          0.355 Ok                 7
+   26 bspace8_8d_c256_high           3051          0.643 Ok                 3
+   27 bspace4_16d_c256               3129          0.150 Ok                 4
+   28 bspace4_16d_c256_high          3149          0.081 Ok                 8
+   29 collover20_2d                 57295          0.029 Ok                 1
+   30 collover20_2d_high            56787          0.591 Ok                 6
+   31 collover13_3d                113762          0.407 Ok                 3
+   32 collover13_3d_high           113674          0.510 Ok                 3
+   33 collover8_5d                  56753          0.645 Ok                 6
+   34 collover8_5d_high             56889          0.422 Ok                 6
+   35 collover5_8d                  57120          0.122 Ok                 5
+   36 collover5_8d_high             57335          0.019 Ok                 7
+   37 collover3_13d                113762          0.407 Ok                 4
+   38 collover3_13d_high           113323          0.857 Ok                 4
+   39 collover2_20d                 57043          0.200 Ok                 6
+   40 collover2_20d_high            56697          0.728 Ok                 7
+   41 gap_inv8                   0.753087          0.909 Ok                 8
+   42 gap_inv512                  1.30876          0.571 Ok                 4
+   43 gap_inv1024                 1.43363          0.482 Ok                 2
+   44 gap16_count0                2.47428          0.007 Ok                 5
+   45 hamming_distr               2.07398          0.788 Ok                 7
+   46 hamming_ot                -0.401481          0.656 Ok                 4
+   47 hamming_ot_low1           -0.992579          0.840 Ok                 2
+   48 hamming_ot_low8           -0.232172          0.592 Ok                 1
+   49 hamming_ot_values          0.462164          0.322 Ok                 8
+   50 hamming_ot_u128             1.96101          0.025 Ok                 4
+   51 hamming_ot_u256           0.0842522          0.466 Ok                 2
+   52 hamming_ot_u512           -0.576636          0.718 Ok                 1
+   53 linearcomp_high              500001          0.667 Ok                 5
+   54 linearcomp_mid               500000          0.667 Ok                 2
+   55 linearcomp_low               500001          0.667 Ok                 8
+   56 matrixrank_4096            0.505654          0.777 Ok                 8
+   57 matrixrank_4096_low8        1.16922          0.557 Ok                 4
+   58 matrixrank_8192             5.16915          0.075 Ok                 3
+   59 matrixrank_8192_low8        2.45337          0.293 Ok                 3
+   60 maxoft_4d                    100600          0.090 Ok                 2
+   61 maxoft_8d                   99258.2          0.951 Ok                 7
+   62 maxoft_16d                  99486.3          0.874 Ok                 7
+   63 maxoft_32d                   100062          0.444 Ok                 4
+   64 mod3                        1.93226          0.027 Ok                 2
+   65 sumcollector                25.9488          0.628 Ok                 1
+-------------------------------------------------------------------------------
+Passed:        65
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:12:18
+Used seed:     _08_QuOzl87Oetsuv4+raRv96UwFNcaWQ9taE5lVa48d7s4=

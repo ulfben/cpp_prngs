@@ -1,0 +1,24 @@
+# Same test as: smokerand s=testu01_plugin.dll SmallFast8.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-2 --testid=32
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     32          CouponCollector, r = 20 0.000120646
+
+========= Summary results of BigCrush(mt) test 32 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    rnd__SmallFast8
+ Number of statistics:         1
+ Total CPU time (all cores):   00:00:48.140
+ Elapsed time:                 00:00:48.215
+ p-values checksum:            0x4EA234D96354FEC4
+ The following tests gave p-values outside [0.001, 0.9990]:
+ (eps  means a value < 1.0e-300):
+ (eps1 means a value < 1.0e-15):
+
+       Test                          p-value
+ ----------------------------------------------
+ 32  CouponCollector, r = 20         1.2e-4
+ ----------------------------------------------
+ All other tests were passed

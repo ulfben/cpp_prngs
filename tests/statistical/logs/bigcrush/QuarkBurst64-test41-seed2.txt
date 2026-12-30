@@ -1,0 +1,17 @@
+# Same test as: smokerand s=testu01_plugin.dll QuarkBurst64.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-2 --filter=interleaved32 --testid=41
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     41               Permutation, t = 5 0.188719
+
+========= Summary results of BigCrush(mt) test 41 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Interleaved_rnd__QuarkBurst64
+ Number of statistics:         1
+ Total CPU time (all cores):   00:01:10.875
+ Elapsed time:                 00:01:11.098
+ p-values checksum:            0x4EAB34E463193AC7
+
+ All tests were passed

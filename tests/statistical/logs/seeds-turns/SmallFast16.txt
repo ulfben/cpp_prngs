@@ -1,0 +1,78 @@
+# Same test as: feed turns SmallFast16 | RNG_test stdin16 -tlmin 20 -multithreaded -tlmax 36
+# Run in December 2026 with my earlier scripts, which may have started reporting at a larger size
+
+RNG_test.exe using PractRand version 0.96
+RNG = RNG_stdin16, seed = unknown
+test set = core, folding = standard (16 bit)
+
+rng=RNG_stdin16, seed=unknown
+length= 1 megabyte (2^20 bytes), time= 0.1 seconds
+  no anomalies in 84 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 2 megabytes (2^21 bytes), time= 0.3 seconds
+  no anomalies in 93 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 4 megabytes (2^22 bytes), time= 0.5 seconds
+  no anomalies in 102 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 8 megabytes (2^23 bytes), time= 0.8 seconds
+  no anomalies in 110 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 16 megabytes (2^24 bytes), time= 1.1 seconds
+  Test Name                         Raw       Processed     Evaluation
+  DC6-9x1Bytes-1                    R=  -5.4  p =1-1.0e-3   unusual
+  ...and 118 test result(s) without anomalies
+
+rng=RNG_stdin16, seed=unknown
+length= 32 megabytes (2^25 bytes), time= 1.5 seconds
+  no anomalies in 128 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 64 megabytes (2^26 bytes), time= 1.9 seconds
+  no anomalies in 138 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 128 megabytes (2^27 bytes), time= 2.5 seconds
+  no anomalies in 148 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 256 megabytes (2^28 bytes), time= 3.5 seconds
+  no anomalies in 159 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 512 megabytes (2^29 bytes), time= 4.9 seconds
+  no anomalies in 171 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 1 gigabyte (2^30 bytes), time= 7.5 seconds
+  no anomalies in 182 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 2 gigabytes (2^31 bytes), time= 12.3 seconds
+  no anomalies in 193 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 4 gigabytes (2^32 bytes), time= 21.8 seconds
+  no anomalies in 203 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 8 gigabytes (2^33 bytes), time= 40.5 seconds
+  no anomalies in 213 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 16 gigabytes (2^34 bytes), time= 77.7 seconds
+  no anomalies in 222 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 32 gigabytes (2^35 bytes), time= 148 seconds
+  Test Name                         Raw       Processed     Evaluation
+  [Low4/16]DC6-9x1Bytes-1           R=  -5.6  p =1-1.2e-3   unusual
+  ...and 230 test result(s) without anomalies
+
+rng=RNG_stdin16, seed=unknown
+length= 64 gigabytes (2^36 bytes), time= 261 seconds
+  no anomalies in 240 test result(s)

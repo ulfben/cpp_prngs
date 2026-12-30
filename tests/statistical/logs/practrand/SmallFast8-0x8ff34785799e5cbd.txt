@@ -1,0 +1,22 @@
+# Same test as: feed sequence SmallFast8 0x8ff34785799e5cbd | RNG_test stdin8 -tlmin 20 -multithreaded -tlmax 30
+# Run in December 2026 with my earlier scripts, which may have started reporting at a larger size
+
+RNG_test.exe using PractRand version 0.96
+RNG = RNG_stdin8, seed = unknown
+test set = core, folding = standard (8 bit)
+
+rng=RNG_stdin8, seed=unknown
+length= 1 megabyte (2^20 bytes), time= 0.1 seconds
+  no anomalies in 59 test result(s)
+
+rng=RNG_stdin8, seed=unknown
+length= 2 megabytes (2^21 bytes), time= 0.3 seconds
+  Test Name                         Raw       Processed     Evaluation
+  mod3n(5):(0,9-4)                  R= +12.4  p =  4.6e-6   mildly suspicious
+  ...and 64 test result(s) without anomalies
+
+rng=RNG_stdin8, seed=unknown
+length= 4 megabytes (2^22 bytes), time= 0.4 seconds
+  Test Name                         Raw       Processed     Evaluation
+  mod3n(5):(0,9-4)                  R= +25.8  p =  3.9e-12    FAIL
+  ...and 70 test result(s) without anomalies

@@ -1,0 +1,37 @@
+# Same test as: feed sequence SmallFast16 0x3c6ef372fe94f82a | RNG_test stdin16 -tlmin 20 -multithreaded -tlmax 42
+# Run in December 2026 with my earlier scripts, which may have started reporting at a larger size
+
+RNG_test.exe using PractRand version 0.96
+RNG = RNG_stdin16, seed = unknown
+test set = core, folding = standard (16 bit)
+
+rng=RNG_stdin16, seed=unknown
+length= 1 gigabyte (2^30 bytes), time= 4.6 seconds
+  no anomalies in 182 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 2 gigabytes (2^31 bytes), time= 9.0 seconds
+  no anomalies in 193 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 4 gigabytes (2^32 bytes), time= 18.2 seconds
+  no anomalies in 203 test result(s)
+
+rng=RNG_stdin16, seed=unknown
+length= 8 gigabytes (2^33 bytes), time= 35.8 seconds
+  Test Name                         Raw       Processed     Evaluation
+  mod3n(5):(1,9-0)                  R=  +8.9  p =  5.0e-5   unusual
+  ...and 212 test result(s) without anomalies
+
+rng=RNG_stdin16, seed=unknown
+length= 16 gigabytes (2^34 bytes), time= 68.7 seconds
+  Test Name                         Raw       Processed     Evaluation
+  mod3n(5):(1,9-0)                  R= +13.8  p =  1.1e-7   very suspicious
+  ...and 221 test result(s) without anomalies
+
+rng=RNG_stdin16, seed=unknown
+length= 32 gigabytes (2^35 bytes), time= 128 seconds
+  Test Name                         Raw       Processed     Evaluation
+  mod3n(5):(0,9-0)                  R=  +8.1  p =  1.4e-4   unusual
+  mod3n(5):(1,9-0)                  R= +29.0  p =  5.9e-16    FAIL !
+  ...and 229 test result(s) without anomalies
