@@ -99,7 +99,7 @@ The tests go much further than that. PractRand examined up to 4 TiB of output fr
 |--------|------------------|------:|--------------:|
 | 64-bit engines | no failures in 4 TiB | 550 billion | almost 3 years |
 | 32-bit engines | no failures in 4 TiB | 1.1 trillion | almost 6 years |
-| `Mwc8` (8 bits) | no failures in 4 TiB, but signs of weakness at the end | 4.4 trillion | about 23 years |
+| `Mwc8` (8 bits) | no failures in 4 TiB, but **fails** at 8 TiB | 4.4 trillion | about 23 years |
 | `SmallFast16` | **fails** at 32 GiB | 17 billion | about a month |
 
 Every engine also passed all four of the SmokeRand batteries I ran, and BigCrush, the largest battery in TestU01.
@@ -149,7 +149,7 @@ The library's old 8-bit engine, `SmallFast8`, failed the tests early, and an unl
 | | Old `SmallFast8` | New `Mwc8` |
 |---|---|---|
 | State | 4 bytes | 6 bytes |
-| PractRand | fails at 4 to 16 MiB | no failures in 4 TiB |
+| PractRand | fails at 4 to 16 MiB | no failures in 4 TiB, fails at 8 TiB |
 | SmokeRand | passes 1 of 4 batteries | passes all 4 |
 | BigCrush | fails 10 of 106 tests | passes all |
 | Guaranteed period | none | about 115 trillion draws |
@@ -157,7 +157,7 @@ The library's old 8-bit engine, `SmallFast8`, failed the tests early, and an unl
 
 Some of that improvement comes from the new design, but I was curious about how much the extra memory mattered. Following Melissa O'Neill's [usual adage: "always test a small one"](https://www.pcg-random.org/posts/bob-jenkins-small-prng-passes-practrand.html), I tried the same design with 4 bytes of state, which failed at about 1 GiB, and with 5 bytes, which failed at about 8 GiB. With 6 bytes I found no failure in 4 TiB!
 
-PractRand was starting to get suspicious of `Mwc8` towards the end of that run, so I suspect we haven't eliminated the weakness so much as pushed it several orders of magnitude further out. That's more than 250,000 times as many draws as `SmallFast8` - not bad for two bytes of RAM!
+But PractRand was getting suspicious of `Mwc8` towards the end, so I ran one seed for twice as long. At 8 TiB, it failed. The extra memory hadn't removed the weakness, only pushed it several orders of magnitude further out. Still, `Mwc8` gets through at least 250,000 times as many draws as `SmallFast8` did - not bad for two bytes of RAM!
 
 The [full comparison](#smallfast8-and-mwc8) is in the appendix.
 
@@ -290,7 +290,7 @@ My default for Arduino and Arduboy games, and the little sibling of [`SmallFast3
 
 But an 8-bit microcontroller is just the place for a generator with small numbers and only 8 bytes of state, so I put her 16-bit version to work. It gives twice as many bits per draw as `Mwc8`, so it needs half as many draws when you want 32 or 64 bits. Her 8-bit version was in the library too, until [`Mwc8` replaced it](#two-bytes-well-spent).
 
-It's the one engine here that fails a test within my runs, after [17 billion draws](#passing-one-test-suite-doesnt-mean-passing-them-all) (about a month of non-stop play [at 6,000 draws per second](#how-much-randomness-does-a-game-need)). Nobody has published how often its seeds land on short cycles; with 64 bits of state, they should be rare.
+It fails sooner than any other engine here, after [17 billion draws](#passing-one-test-suite-doesnt-mean-passing-them-all) (about a month of non-stop play [at 6,000 draws per second](#how-much-randomness-does-a-game-need)). Nobody has published how often its seeds land on short cycles; with 64 bits of state, they should be rare.
 
 #### Mwc8
 
@@ -324,7 +324,7 @@ PractRand results are in bytes of output. "No failures to" means the test stoppe
 
 | Engine | Output | State | Period | Published PractRand results | My PractRand results<sup>*</sup> |
 |--------|-------:|------:|--------|------------------------|------------------------|
-| [`Mwc8`](../include/rnd/engines/mwc8.hpp) | 8 bits | 6 bytes | about 2<sup>46.7</sup>, guaranteed | none for this version | no failures to 2<sup>42</sup>, but [close](#smallfast8-and-mwc8) |
+| [`Mwc8`](../include/rnd/engines/mwc8.hpp) | 8 bits | 6 bytes | about 2<sup>46.7</sup>, guaranteed | none for this version | no failures to 2<sup>42</sup>, [**fails**](#smallfast8-and-mwc8) at 2<sup>43</sup> |
 | [`SmallFast16`](../include/rnd/engines/small_fast16.hpp) | 16 bits | 8 bytes | expected, about 2<sup>63</sup> | fails at 2<sup>47</sup><sup>[1]</sup> | **fails** at 2<sup>35</sup> |
 | [`PCG32`](../include/rnd/engines/pcg32.hpp) | 32 bits | 16 bytes | 2<sup>64</sup>, guaranteed | no failures to 2<sup>45</sup><sup>[2]</sup>; one run fails at 2<sup>46</sup><sup>[3]</sup> | no failures to 2<sup>42</sup> |
 | [`SmallFast32`](../include/rnd/engines/small_fast32.hpp) | 32 bits | 16 bytes | expected, about 2<sup>126</sup> | no failures to 2<sup>47</sup><sup>[1]</sup> | no failures to 2<sup>42</sup> |
@@ -364,7 +364,7 @@ The test also caught a mistake of my own. An earlier version of the library used
 
 Even a good mixer can have a blind spot that no test looked for. In 2026, Sophie Swett ([tswett](https://github.com/tswett)) [discovered](https://sophieswett.blogspot.com/2026/07/mixers-xsmtest-program-and-shift.html) that for mx3 and many similar mixers, doubling the input sometimes just shifts the output one bit to the left. For mx3 it happens to about 1 in 32 random inputs without the top bit set. The 256 patterns can't show it, because each one is tested by itself. The cure is simple: the library adds a constant to the input before mixing. In my test of 20 million random inputs, that brought the count from 313,715 to zero.
 
-**PractRand.** I used 10 seeds for `SmallFast16`, two for `Mwc8`, both to 2<sup>42</sup> bytes, and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>. `SmallFast16` failed at 2<sup>35</sup> bytes with all 10 seeds.
+**PractRand.** I used 10 seeds for `SmallFast16`, two for `Mwc8`, one to 2<sup>42</sup> bytes and one to 2<sup>43</sup>, and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>. `SmallFast16` failed at 2<sup>35</sup> bytes with all 10 seeds.
 
 **SmokeRand.** I ran the four main batteries: `express`, `brief`, `default` and `full`. SmokeRand picks its own random seeds. All engines passed all four batteries.
 
@@ -397,7 +397,7 @@ Until December 2026 the library's 8-bit engine was `SmallFast8`, [O'Neill's 8-bi
 | | `SmallFast8` | `Mwc8` |
 |---|---|---|
 | State | 4 bytes | 6 bytes |
-| PractRand 0.96 | fails at 2<sup>22</sup>–2<sup>24</sup> bytes, 20 seeds | no failures to 2<sup>42</sup>, 2 seeds |
+| PractRand 0.96 | fails at 2<sup>22</sup>–2<sup>24</sup> bytes, 20 seeds | no failures to 2<sup>42</sup>, 2 seeds; fails at 2<sup>43</sup>, 1 seed |
 | SmokeRand | passes 1 of 4 batteries | passes all 4 |
 | BigCrush | fails 10 of 106 tests | passes all |
 | Period | about 1 seed in 13,000 repeats within a million draws | 115 trillion draws for every seed |
@@ -411,7 +411,16 @@ Two bytes of RAM and up to a microsecond per draw buy a generator that lasts at 
 
 **The period of `Mwc8`.** Think of the 6 bytes of state as one big number. Every draw jumps to another number, and the jumps form two separate loops of exactly the same length: about 115 trillion draws, or some 600 years of play for the [example game](#how-much-randomness-does-a-game-need). Your seed decides which loop you're on and where you start, so there are no unlucky seeds with a short period. This can be proven because the multiplier, 209, was chosen to make 209 × 2<sup>40</sup> − 1 a [prime number](https://en.wikipedia.org/wiki/Prime_number). Two states are in neither loop, because they would never change. No seed leads to them, and `from_state()` refuses them.
 
-**Signs of weakness.** Neither `Mwc8` seed failed by 2<sup>42</sup> bytes. But at that point the same check (`DC6-9x1Bytes-1`) was "very suspicious" for both, so this is a real weakness and not bad luck. I expect a failure not far beyond. Up to 2<sup>40</sup> bytes there was nothing to report for either seed (that's almost 6 years of non-stop play for the example game).
+**Where `Mwc8` fails.** Neither seed failed by 2<sup>42</sup> bytes, but one result looked odd: in a check called `DC6-9x1Bytes-1`, PractRand found one seed "very suspicious" and the other "mildly suspicious". With hundreds of results to look at, a few will be odd by chance. The way to find out is to keep going, because chance fades with more data and a real flaw gets clearer. So I ran the worse seed for twice as long:
+
+| Bytes | p-value | PractRand's verdict |
+|---|--------:|---|
+| 2<sup>40</sup> | | nothing odd |
+| 2<sup>41</sup> | 0.006 | unusual |
+| 2<sup>42</sup> | 0.0000003 | very suspicious |
+| 2<sup>43</sup> | 0.000000000009 | **fails** |
+
+A check of the lowest bit of each number failed at 2<sup>43</sup> too, so this is a real weakness and not bad luck. For the example game, it lies somewhere between 23 and 46 years of non-stop play.
 
 ### Notes on individual engines
 
