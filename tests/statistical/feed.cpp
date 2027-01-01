@@ -94,7 +94,7 @@ int feed_mixer(Pattern pattern, Mixer mix){
 
 int run_mixer(std::string_view name, Pattern pattern){
 	// The library's mixers, and for engines that mix the seed themselves, each word of the state they start from.
-	if(name == "mx3"){ return feed_mixer(pattern, [](u64 x){ return rnd::seed::mx3(x); }); }
+	if(name == "mix"){ return feed_mixer(pattern, [](u64 x){ return rnd::seed::mix(x); }); }
 	if(name == "splitmix64"){ return feed_mixer(pattern, [](u64 x){ return rnd::detail::splitmix64(x); }); }
 	if(name == "RomuDuoJr-x"){ return feed_mixer(pattern, [](u64 x){ return rnd::RomuDuoJr{x}.state().x; }); }
 	if(name == "RomuDuoJr-y"){ return feed_mixer(pattern, [](u64 x){ return rnd::RomuDuoJr{x}.state().y; }); }

@@ -152,7 +152,7 @@ put_in_bin(testu01_plugin)
 cmake_path(SET library NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../../include")
 # Visual Studio doesn't notice changed headers in some folders, such as Temp, and a test of yesterday's code
 # is worse than no test. So the compiler gets a hash of every header as a definition: when one changes, so does
-# the command, and everything is compiled again. run.py configures every time, which keeps the hash up to date.
+# the command, and the code that uses them is compiled again. run.py configures every time, which keeps the hash up to date.
 file(GLOB_RECURSE headers "${library}/*.hpp")
 file(GLOB own_headers "${CMAKE_CURRENT_SOURCE_DIR}/*.hpp")
 set(hashes)
@@ -161,16 +161,16 @@ foreach(header IN LISTS headers own_headers)
 	string(APPEND hashes "${hash}")
 endforeach()
 string(SHA256 headers_hash "${hashes}")
-add_compile_definitions(HEADERS_HASH=${headers_hash})
 
 add_executable(feed feed.cpp)
 target_include_directories(feed PRIVATE "${library}")
+target_compile_definitions(feed PRIVATE HEADERS_HASH=${headers_hash})
 put_in_bin(feed)
 
 set(ENGINES Konadare192 Mwc8 Mx3 PCG32 QuarkBurst64 RomuDuoJr Sirius64 SmallFast16 SmallFast32 SmallFast64 Xoshiro256SS)
 foreach(engine IN LISTS ENGINES ITEMS SmallFast8 WeakSeeding)
 	add_library(${engine} MODULE smokerand_plugin.cpp)
 	target_include_directories(${engine} PRIVATE "${library}" "${sr}/include")
-	target_compile_definitions(${engine} PRIVATE ENGINE=${engine})
+	target_compile_definitions(${engine} PRIVATE ENGINE=${engine} HEADERS_HASH=${headers_hash})
 	put_in_bin(${engine})
 endforeach()

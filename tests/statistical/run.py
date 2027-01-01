@@ -22,7 +22,7 @@ CPUS = os.cpu_count() or 4
 
 ENGINES = ["Konadare192", "Mwc8", "Mx3", "PCG32", "QuarkBurst64", "RomuDuoJr", "Sirius64",
            "SmallFast16", "SmallFast32", "SmallFast64", "Xoshiro256SS"]
-MIXERS = ["murmur3", "mx3", "variant13", "splitmix64", "RomuDuoJr-x", "RomuDuoJr-y",
+MIXERS = ["murmur3", "mix", "variant13", "splitmix64", "RomuDuoJr-x", "RomuDuoJr-y",
           "Konadare192-a", "Konadare192-b", "Konadare192-c"]
 # The seeds behind the published SmallFast16 and SmallFast8 results.
 SEEDS_16 = ["1", "2", "3", "4", "0xbadc", "0xdeadbeef", "0x3c6ef372fe94f82a", "0x78dde6e5fd29f054",
@@ -104,7 +104,7 @@ def full_tests():
     crush = [testu01("BigCrush", e, "fail" if e == "SmallFast8" else "pass") for e in ["SmallFast8"] + ENGINES]
 
     rrc = []
-    expected = {"murmur3": "fail", "mx3": "pass"}
+    expected = {"murmur3": "fail", "mix": "pass"}
     patterns = [(str(rev), str(rot), str(inv)) for inv in (0, 1) for rev in (0, 1) for rot in range(64)]
     for mode, names in ("mixer", MIXERS), ("pattern", ENGINES):
         for n in names:
