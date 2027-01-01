@@ -2,9 +2,9 @@
 
 I'm a fairly piddling game developer, but I've spent much of my professional life surrounded by Real™ Game Developers. The old-school, hardcore variety. Over the years I've acquired many of the same aesthetic neuroses: an almost visceral appreciation for small, elegant, brutally focused pieces of code. Sharp edges and all.
 
-This makes `rnd::Random<E>` a somewhat embarrassing piece of code to put my name on. It's the part of the library you actually interact with: `next(6)`, `between(10, 20)`, `normalized()`, `element(items)`. The engines produce random bits; `random.hpp` merely turns them into numbers you can use.
+This makes `Random<>` a somewhat embarrassing piece of code to put my name on. The engines do the real work of producing random bits; my frontend is just the wrapper you actually call: `next(6)`, `between(10, 20)`, `normalized()`, `element(items)`. It merely turns those bits into numbers you can use.
 
-It takes me over 460 lines of C++ to accomplish this seemingly modest task. One might reasonably suspect a level of ineptitude that borders on the imbecilic.
+Somehow, that modest chore takes me over 460 lines of C++. Given how little it looks like it should need, one might reasonably suspect a level of ineptitude that borders on the imbecilic.
 
 How on earth did that happen? And can I justify it?
 
@@ -67,7 +67,7 @@ struct xromu2jr { //Wrapper released by NWDD into the public domain - https://rh
 };
 ```
 
-That is the whole thing: an engine, a tested seeding routine, ranges, floats, signs and raw bits, in about 45 lines of code. You can read it in two minutes, paste it into any project, and every call compiles to a handful of instructions. It leans on the best-known tricks in the field: [Daniel Lemire's](https://lemire.me/blog/) multiply-shift range reduction, [Iñigo Quilez](https://iquilezles.org/)'s float construction, [Pelle Evensen](https://mostlymangling.blogspot.com/)'s mixer. My `RomuDuoJr` seeding is Butler's.
+That is the whole thing! An engine, a tested seeding routine, ranges, floats, signs and raw bits, in about 45 lines of code. You can read it in two minutes, drop it into your game, and have a pretty good idea of what every call costs. It leans on the best-known tricks in the field: [Daniel Lemire's](https://lemire.me/blog/) multiply-shift range reduction, [Iñigo Quilez](https://iquilezles.org/)'s float construction, [Pelle Evensen](https://mostlymangling.blogspot.com/)'s mixer. My `RomuDuoJr` seeding is Butler's.
 
 Those 460 lines I confessed to earlier? Nearly 900 if we include the portability helpers. And we haven't even got to the engines!
 
@@ -129,7 +129,7 @@ Neither mistake gets a warning. GCC and Clang with `-Wall -Wextra`, and MSVC at 
 int32_t ri32(int32_t f, int32_t c) { return f + ru32(c - f); }
 ```
 
-This reads perfectly, and it's what nearly everyone writes. It breaks when the range is wider than the largest `int32_t`. Ask for `ri32(-2000000000, 2000000000)` and `c - f` is 4 billion, which doesn't fit in an `int32_t`: that is signed overflow, which C++ calls *undefined behavior*. GCC's undefined-behavior sanitizer reports it:
+I've written code like this myself, and I'm sure I'll do it again. The problem is that `c - f` can be larger than anything an `int32_t` can hold, even when both endpoints are perfectly valid. Ask for `ri32(-2000000000, 2000000000)` and `c - f` is 4 billion, which doesn't fit in an `int32_t`: that is signed overflow, which C++ calls *undefined behavior*. GCC's undefined-behavior sanitizer reports it:
 
 ```
 runtime error: signed integer overflow: 2000000000 - -2000000000 cannot be represented in type 'int'
@@ -165,7 +165,7 @@ float rf32(float f, float c) { return f + rf32() * (c - f); }
 
 `Random<>::between(lo, hi)` computes the same thing, then checks: if rounding landed on `hi`, it returns `lo` instead so it keeps the promise of [lo, hi). 
 
-## Reading a float's bits
+### Reading the same bits on every machine
 
 ```cpp
 template<class D, class S> static D as(S v) { return *reinterpret_cast<D*>(reinterpret_cast<uint8_t*>(&v)); }
@@ -237,7 +237,7 @@ If you're shipping a game on contemporary desktops or consoles, drawing modest r
 
 I don't know nearly as much about the code that will use `Random<>`. I don't know which engine, platform, numeric type or range the next programmer will throw at it. Nor do I want them to have to understand the implementation of a random number generator just to use one correctly.
 
-What I've traded away is the elegance of the implementation for the elegance of its use. Source-code simplicity, interface simplicity and machine-code simplicity are three different things. Butler's wrapper achieves the first beautifully; mine gives up some of it for the other two. The machinery is complicated so that the calling code doesn't have to be, and much of it is gone by the time the compiler is done.
+Source-code simplicity, interface simplicity and machine-code simplicity are three different things. I've sacrificed some of the first because I care a great deal about the other two.
 
 I still find Butler's 45 lines far more pleasing to look at. But I think I can account for all 460 of mine.
 
