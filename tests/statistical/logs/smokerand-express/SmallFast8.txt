@@ -1,0 +1,25 @@
+# Same test as: smokerand express SmallFast8.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'express' battery report ====================
+Generator name:    rnd::SmallFast8
+Output size, bits: 32
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_N8QD5XPtl2DwH1XhoU8AqYBF/E6gyX9F8SBsANfm6sc=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 byte_freq                   1.43033          0.033 Ok                 8
+    2 bspace32_1d                    4061          0.704 Ok                 4
+    3 bspace8_4d                     1021          0.529 Ok                 2
+    4 bspace4_8d                      486          0.871 Ok                 6
+    5 bspace4_8d_dec                    6          0.297 Ok                 3
+    6 linearcomp_high                5003          0.979 Ok                 5
+    7 linearcomp_low                 5001          0.667 Ok                 7
+-------------------------------------------------------------------------------
+Passed:        7
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:00:00
+Used seed:     _08_N8QD5XPtl2DwH1XhoU8AqYBF/E6gyX9F8SBsANfm6sc=

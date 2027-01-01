@@ -1,0 +1,93 @@
+# Same test as: feed first WeakSeeding | RNG_test stdin64 -tlmin 20 -multithreaded -tlmax 36
+# Run in December 2026 with my earlier scripts, which may have started reporting at a larger size
+
+RNG_test.exe using PractRand version 0.96
+RNG = RNG_stdin64, seed = unknown
+test set = core, folding = standard (64 bit)
+
+rng=RNG_stdin64, seed=unknown
+length= 1 megabyte (2^20 bytes), time= 0.1 seconds
+  Test Name                         Raw       Processed     Evaluation
+  BCFN(2+0,13-7U)                   R=+337.7  p =  4.0e-101   FAIL !!!!!
+  BCFN(2+1,13-7U)                   R=+508.8  p =  5.3e-155   FAIL !!!!!
+  BCFN(2+2,13-8U)                   R=+187.7  p =  1.7e-49    FAIL !!!!
+  BCFN(2+3,13-8U)                   R=+153.7  p =  1.1e-40    FAIL !!!
+  BCFN(2+4,13-8U)                   R=+149.7  p =  1.2e-39    FAIL !!!
+  BCFN(2+5,13-9U)                   R= +73.6  p =  1.1e-17    FAIL !
+  BCFN(2+6,13-9U)                   R=+320.5  p =  2.9e-73    FAIL !!!!
+  DC6-9x1Bytes-1                    R= +15.2  p =  6.1e-8   very suspicious
+  Gap-16:A                          R= +2069  p =  8e-1679    FAIL !!!!!!!!
+  Gap-16:B                          R= +2909  p =  1e-2211    FAIL !!!!!!!!
+  Gap-16:C                          R= -57.3  p~=  2.7e-18    FAIL !
+  FPF/16:(0,14-4)                   R= -31.4  p =1-7.9e-33    FAIL !!!
+  FPF/16:(1,14-5)                   R= -22.2  p =1-4.5e-23    FAIL !!
+  FPF/16:(2,14-5)                   R= -21.9  p =1-8.4e-23    FAIL !!
+  FPF/16:(3,14-6)                   R= -15.5  p =1-5.3e-17    FAIL !
+  FPF/16:(4,14-7)                   R= -10.9  p =1-4.3e-12   VERY SUSPICIOUS
+  FPF/16:(5,14-8)                   R=  -7.7  p =1-5.2e-9   very suspicious
+  FPF/16:(6,14-8)                   R=  -6.4  p =1-2.5e-7   mildly suspicious
+  FPF/16:all                        R= -49.6  p =1-1.1e-45    FAIL !!!
+  FPF/16:cross                      R=  -2.4  p =1-3.6e-5   mildly suspicious
+  BDayS2(4,24)[27]                  R=+349.1  p~=  1e-4415    FAIL !!!!!!!!
+  BRank(12):score:256(10)           R=+192.3  p~=  1          FAIL !!!!!!!!
+  mod3n(5):(2,9-5)                  R=+870.3  p =  2.4e-372   FAIL !!!!!!!
+  mod3n(5):(3,9-6)                  R= +3453  p =  8e-1185    FAIL !!!!!!!!
+  mod3n(5):(4,9-6)                  R= +1551  p =  1.0e-532   FAIL !!!!!!!
+  mod3n(5):(5,9-6)                  R=+432.5  p =  4.1e-149   FAIL !!!!!
+  mod3n(5):(6,9-6)                  R= +85.7  p =  3.4e-30    FAIL !!!
+  mod3n(5):(7,9-6)                  R= +83.4  p =  2.0e-29    FAIL !!!
+  [Low16/64]BCFN(2+0,13-8U)         R= +3492  p =  9.7e-905   FAIL !!!!!!!
+  [Low16/64]BCFN(2+1,13-8U)         R= +2767  p =  3.4e-723   FAIL !!!!!!!
+  [Low16/64]BCFN(2+2,13-9U)         R= +1531  p =  9.2e-346   FAIL !!!!!!!
+  [Low16/64]BCFN(2+3,13-9U)         R=+818.8  p =  1.8e-185   FAIL !!!!!!
+  [Low16/64]BCFN(2+4,13-9U)         R=+659.8  p =  1.5e-150   FAIL !!!!!
+  [Low16/64]DC6-9x1Bytes-1          R= +3408  p =  3e-1809    FAIL !!!!!!!!
+  [Low16/64]Gap-16:A                R=+23750  p = 0           FAIL !!!!!!!!
+  [Low16/64]Gap-16:B                R=+42498  p = 0           FAIL !!!!!!!!
+  [Low16/64]Gap-16:C                R= +77.0  p~=1-3.3e-24    FAIL !!
+  [Low16/64]FPF/16:(0,14-5)         R= -22.6  p =1-1.4e-23    FAIL !!
+  [Low16/64]FPF/16:(1,14-6)         R= -16.0  p =1-1.4e-17    FAIL !
+  [Low16/64]FPF/16:(2,14-7)         R= -11.3  p =1-1.6e-12   VERY SUSPICIOUS
+  [Low16/64]FPF/16:(3,14-8)         R=  -7.9  p =1-2.3e-9   very suspicious
+  [Low16/64]FPF/16:(4,14-8)         R=  -7.9  p =1-2.3e-9   very suspicious
+  [Low16/64]FPF/16:(5,14-9)         R=  -5.6  p =1-2.0e-7   mildly suspicious
+  [Low16/64]FPF/16:all              R= -33.1  p =1-9.6e-30    FAIL !!!
+  [Low16/64]FPF/16:cross            R=  -2.3  p =1-2.6e-5   mildly suspicious
+  [Low16/64]BDayS2(4,24)[21]        R= +78.5  p~=  3.7e-529   FAIL !!!!!!!
+  [Low16/64]BRank(12):score:128(9)  R= +1641  p~=  1          FAIL !!!!!!!!
+  [Low16/64]mod3n(5):(0,9-5)        R= +1673  p =  2.3e-715   FAIL !!!!!!!
+  [Low16/64]mod3n(5):(1,9-6)        R= +4404  p =  2e-1517    FAIL !!!!!!!!
+  [Low16/64]mod3n(5):(2,9-6)        R= +3072  p =  1e-1058    FAIL !!!!!!!!
+  [Low16/64]mod3n(5):(3,9-6)        R= +1361  p =  1.8e-469   FAIL !!!!!!!
+  [Low16/64]mod3n(5):(4,9-6)        R=+610.2  p =  6.9e-211   FAIL !!!!!!
+  [Low16/64]mod3n(5):(5,9-6)        R=+222.9  p =  1.5e-77    FAIL !!!!
+  [Low4/64]BCFN(2+0,13-9U)          R=+17911  p =  7e-4034    FAIL !!!!!!!!
+  [Low4/64]BCFN(2+1,13-9U)          R=+10108  p =  1e-2290    FAIL !!!!!!!!
+  [Low4/64]BCFN(2+2,13-9U)          R= +5270  p =  1e-1194    FAIL !!!!!!!!
+  [Low4/64]DC6-9x1Bytes-1           R=+17077  p =  6e-7909    FAIL !!!!!!!!
+  [Low4/64]Gap-16:A                 R=+16706  p = 0           FAIL !!!!!!!!
+  [Low4/64]Gap-16:B                 R=+27076  p = 0           FAIL !!!!!!!!
+  [Low4/64]Gap-16:C                 R= +1352  p~=1-5.2e-408   FAIL !!!!!!!
+  [Low4/64]FPF/16:(0,14-7)          R=+20141  p = 0           FAIL !!!!!!!!
+  [Low4/64]FPF/16:all               R=+24171  p = 0           FAIL !!!!!!!!
+  [Low4/64]FPF/16:cross             R=+10704  p =  6e-7903    FAIL !!!!!!!!
+  [Low4/64]BDayS2(4,24)[18]         R= +59.5  p~=  2.4e-202   FAIL !!!!!!
+  [Low4/64]BRank(12):score:64(7)    R= +4838  p~=  1          FAIL !!!!!!!!
+  [Low4/64]mod3n(5):(0,9-6)         R= +1446  p =  1.9e-515   FAIL !!!!!!!
+  [Low4/64]mod3n(5):(1,9-6)         R= +1133  p =  3.7e-404   FAIL !!!!!!!
+  [Low4/64]mod3n(5):(2,9-6)         R=+762.6  p =  3.5e-272   FAIL !!!!!!
+  [Low4/64]mod3n(5):(3,9-6)         R=+470.6  p =  3.0e-168   FAIL !!!!!
+  [Low1/64]BCFN(2+0,13-9U)          R= +4738  p =  2e-1074    FAIL !!!!!!!!
+  [Low1/64]DC6-9x1Bytes-1           R=+10068  p =  2e-4299    FAIL !!!!!!!!
+  [Low1/64]Gap-16:A                 R= +6536  p =  1e-4230    FAIL !!!!!!!!
+  [Low1/64]Gap-16:B                 R= +8304  p =  1e-4930    FAIL !!!!!!!!
+  [Low1/64]Gap-16:C                 R=+749.5  p~=1-1.1e-226   FAIL !!!!!!
+  [Low1/64]FPF/16:(0,14-8)          R= +8573  p =  6e-6169    FAIL !!!!!!!!
+  [Low1/64]FPF/16:all               R=+10003  p =  5e-6568    FAIL !!!!!!!!
+  [Low1/64]FPF/16:cross             R= +3032  p =  2e-1959    FAIL !!!!!!!!
+  [Low1/64]BDayS2(4,24)[18]         R=+123.5    "fail"        FAIL !!!!!!!!
+  [Low1/64]BRank(12):score:64(1)    R= +1829  p~=  1          FAIL !!!!!!!!
+  [Low1/64]mod3n(5):(0,9-6)         R= +1313  p =  1.6e-439   FAIL !!!!!!!
+  [Low1/64]mod3n(5):(1,9-6)         R=+646.4  p =  8.3e-217   FAIL !!!!!!
+  [Low1/64]mod3n(5):(2,9-6)         R=+315.5  p =  3.1e-106   FAIL !!!!!
+  ...and 9 test result(s) without anomalies

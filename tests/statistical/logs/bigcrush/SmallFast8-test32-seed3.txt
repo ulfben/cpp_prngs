@@ -1,0 +1,17 @@
+# Same test as: smokerand s=testu01_plugin.dll SmallFast8.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --testid=32
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     32          CouponCollector, r = 20 0.00119119
+
+========= Summary results of BigCrush(mt) test 32 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    rnd__SmallFast8
+ Number of statistics:         1
+ Total CPU time (all cores):   00:00:47.906
+ Elapsed time:                 00:00:48.013
+ p-values checksum:            0x4EA234DD62F41CCD
+
+ All tests were passed

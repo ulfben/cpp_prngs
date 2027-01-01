@@ -1,0 +1,17 @@
+# Same test as: smokerand s=testu01_plugin.dll Konadare192.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --filter=interleaved32 --testid=43
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     43              Permutation, t = 10 0.613681
+
+========= Summary results of BigCrush(mt) test 43 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Interleaved_rnd__Konadare192
+ Number of statistics:         1
+ Total CPU time (all cores):   00:01:57.140
+ Elapsed time:                 00:01:57.404
+ p-values checksum:            0x4EAD34E662F51572
+
+ All tests were passed

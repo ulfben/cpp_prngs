@@ -1,0 +1,17 @@
+# Same test as: smokerand s=testu01_plugin.dll SmallFast32.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --testid=10
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     10            CollisionOver, t = 14 0.409837
+
+========= Summary results of BigCrush(mt) test 10 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    rnd__SmallFast32
+ Number of statistics:         1
+ Total CPU time (all cores):   00:02:23.781
+ Elapsed time:                 00:02:24.425
+ p-values checksum:            0x4E8C34E56329D16F
+
+ All tests were passed

@@ -1,0 +1,46 @@
+# smokerand brief Mx3.dll --nthreads=8 --seed=brief-1
+# output fingerprint: 49c672b092d995fc-7ae0a4404fbc8ebb
+
+==================== 'brief' battery report ====================
+Generator name:    Mx3
+Output size, bits: 64
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_KK2i3v6npLg5H+IvoY4SCsbEk0D0TyexbI4UxDJL8nQ=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq               0.287292          0.387 Ok                 3
+    2 byte_freq                    1.2582          0.084 Ok                 4
+    3 bspace64_1d                     168          0.248 Ok                 5
+    4 bspace32_1d                   16410          0.418 Ok                 2
+    5 bspace32_1d_high              16214          0.907 Ok                 5
+    6 bspace32_2d                      13          0.934 Ok                 7
+    7 bspace21_3d                      22          0.279 Ok                 6
+    8 bspace16_4d                      19          0.530 Ok                 7
+    9 bspace8_8d                       21          0.356 Ok                 2
+   10 bspace4_8d_dec                    7          0.146 Ok                 4
+   11 collover20_2d                  3304          0.966 Ok                 1
+   12 collover13_3d                  6870          0.274 Ok                 8
+   13 collover8_5d                   3365          0.779 Ok                 8
+   14 collover5_8d                   3383          0.678 Ok                 4
+   15 gap_inv8                     1.0249          0.767 Ok                 5
+   16 gap_inv512                  2.01374          0.165 Ok                 1
+   17 gap16_count0              -0.769881          0.779 Ok                 2
+   18 hamming_distr                 2.245          0.633 Ok                 2
+   19 hamming_ot_low1              1.0094          0.156 Ok                 1
+   20 hamming_ot_values          0.824377          0.205 Ok                 4
+   21 hamming_ot_u128           -0.961172          0.832 Ok                 6
+   22 linearcomp_high               24999          0.167 Ok                 3
+   23 linearcomp_mid                25000          0.667 Ok                 6
+   24 linearcomp_low                25001          0.667 Ok                 7
+   25 maxoft_4d                    100776          0.041 Ok                 8
+   26 maxoft_8d                    100719          0.054 Ok                 3
+   27 maxoft_16d                   100502          0.131 Ok                 5
+   28 mod3                      -0.836242          0.798 Ok                 3
+-------------------------------------------------------------------------------
+Passed:        28
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:00:38
+Used seed:     _08_KK2i3v6npLg5H+IvoY4SCsbEk0D0TyexbI4UxDJL8nQ=

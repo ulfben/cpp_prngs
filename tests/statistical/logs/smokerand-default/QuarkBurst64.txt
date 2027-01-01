@@ -1,0 +1,66 @@
+# Same test as: smokerand default QuarkBurst64.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'default' battery report ====================
+Generator name:    rnd::QuarkBurst64
+Output size, bits: 64
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_+ZBA9sBMFXnfgE96nhATnPCRnTvDnvNKO8AQiTIF12I=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq               0.295105          0.384 Ok                 4
+    2 byte_freq                    1.4714          0.026 Ok                 3
+    3 word16_freq                  1.1488          0.143 Ok                 6
+    4 bspace64_1d                     385          0.765 Ok                 4
+    5 bspace32_1d                   32786          0.459 Ok                 8
+    6 bspace32_1d_high              32790          0.450 Ok                 3
+    7 bspace32_2d                      47          0.120 Ok                 7
+    8 bspace32_2d_high                 43          0.284 Ok                 1
+    9 bspace21_3d                      29          0.957 Ok                 5
+   10 bspace21_3d_high                 33          0.849 Ok                 8
+   11 bspace16_4d                      48          0.092 Ok                 1
+   12 bspace16_4d_high                 41          0.397 Ok                 2
+   13 bspace8_8d                       45          0.190 Ok                 1
+   14 bspace8_8d_high                  40          0.458 Ok                 4
+   15 bspace4_8d_dec                    2          0.987 Ok                 5
+   16 bspace4_16d                      44          0.234 Ok                 3
+   17 bspace4_16d_high                 30          0.938 Ok                 6
+   18 collover20_2d                  5548          0.965 Ok                 5
+   19 collover20_2d_high             5711          0.358 Ok                 2
+   20 collover13_3d                 11363          0.517 Ok                 3
+   21 collover13_3d_high            11438          0.255 Ok                 6
+   22 collover8_5d                   5753          0.179 Ok                 7
+   23 collover8_5d_high              5731          0.265 Ok                 2
+   24 collover5_8d                   5644          0.700 Ok                 8
+   25 collover5_8d_high              5764          0.144 Ok                 5
+   26 collover2_20d                  5786          0.088 Ok                 1
+   27 collover2_20d_high             5612          0.829 Ok                 4
+   28 gap_inv8                     1.9485          0.190 Ok                 1
+   29 gap_inv512                  2.04059          0.155 Ok                 2
+   30 gap16_count0               0.401388          0.344 Ok                 7
+   31 hamming_distr               2.54493          0.356 Ok                 3
+   32 hamming_ot                -0.701304          0.758 Ok                 6
+   33 hamming_ot_low1            -1.45423          0.927 Ok                 6
+   34 hamming_ot_low8            -1.28832          0.901 Ok                 2
+   35 hamming_ot_values           0.12824          0.449 Ok                 8
+   36 hamming_ot_u128            -0.25777          0.602 Ok                 7
+   37 hamming_ot_u256           0.0454475          0.482 Ok                 4
+   38 hamming_ot_u512             1.24527          0.107 Ok                 6
+   39 linearcomp_high               50000          0.667 Ok                 5
+   40 linearcomp_mid                50002          0.917 Ok                 7
+   41 linearcomp_low                50000          0.667 Ok                 1
+   42 matrixrank_4096           0.0871552          0.957 Ok                 8
+   43 matrixrank_4096_low8       0.236655          0.888 Ok                 3
+   44 maxoft_4d                    100656          0.071 Ok                 2
+   45 maxoft_8d                     99610          0.808 Ok                 5
+   46 maxoft_16d                   100042          0.461 Ok                 4
+   47 maxoft_32d                   100474          0.144 Ok                 7
+   48 mod3                      -0.642912          0.740 Ok                 8
+-------------------------------------------------------------------------------
+Passed:        48
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:01:11
+Used seed:     _08_+ZBA9sBMFXnfgE96nhATnPCRnTvDnvNKO8AQiTIF12I=

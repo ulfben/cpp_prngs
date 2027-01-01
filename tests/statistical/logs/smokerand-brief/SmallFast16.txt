@@ -1,0 +1,46 @@
+# Same test as: smokerand brief SmallFast16.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'brief' battery report ====================
+Generator name:    rnd::SmallFast16
+Output size, bits: 32
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_v5lqvNIWGqOeouLwWmV/P4fwCvqe9fCGDY61BJJIhJs=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 monobit_freq              0.0469347          0.481 Ok                 4
+    2 byte_freq                  0.915519          0.372 Ok                 8
+    3 bspace64_1d                     155          0.635 Ok                 4
+    4 bspace32_1d                   16237          0.874 Ok                 3
+    5 bspace32_1d_high              16376          0.523 Ok                 5
+    6 bspace32_2d                      27          0.052 Ok                 6
+    7 bspace21_3d                      19          0.530 Ok                 1
+    8 bspace16_4d                      15          0.843 Ok                 4
+    9 bspace8_8d                       19          0.530 Ok                 2
+   10 bspace4_8d_dec                    5          0.516 Ok                 7
+   11 collover20_2d                  3424          0.405 Ok                 3
+   12 collover13_3d                  6758          0.775 Ok                 5
+   13 collover8_5d                   3349          0.852 Ok                 2
+   14 collover5_8d                   3379          0.702 Ok                 4
+   15 gap_inv8                    1.74447          0.287 Ok                 6
+   16 gap_inv512                  1.96407          0.184 Ok                 5
+   17 gap16_count0              -0.689234          0.755 Ok                 8
+   18 hamming_distr               2.12842          0.742 Ok                 2
+   19 hamming_ot_low1          -0.0254389          0.510 Ok                 2
+   20 hamming_ot_values          0.407399          0.342 Ok                 7
+   21 hamming_ot_u128             1.21591          0.112 Ok                 5
+   22 linearcomp_high               25000          0.667 Ok                 7
+   23 linearcomp_mid                25000          0.667 Ok                 6
+   24 linearcomp_low                25001          0.667 Ok                 8
+   25 maxoft_4d                    100282          0.263 Ok                 1
+   26 maxoft_8d                    100786          0.039 Ok                 3
+   27 maxoft_16d                    99724          0.730 Ok                 1
+   28 mod3                         4.4499       4.30e-06 SUSPICIOUS         3
+-------------------------------------------------------------------------------
+Passed:        27
+Suspicious:    1
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:00:42
+Used seed:     _08_v5lqvNIWGqOeouLwWmV/P4fwCvqe9fCGDY61BJJIhJs=

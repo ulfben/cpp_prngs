@@ -1,0 +1,181 @@
+# smokerand s=testu01_plugin.dll Mx3.dll --batparam=BigCrush --nthreads=6 --seed=BigCrush-1 --filter=interleaved32
+# output fingerprint: 49c672b092d995fc-7ae0a4404fbc8ebb
+
+--- report.txt ---
+===== Tests for thread 0 =====
+    101               Run of bits, r = 0 0.426889
+    101               Run of bits, r = 0 0.423621
+     17          BirthdaySpacings, t = 7 0.113339
+     85                 Fourier3, r = 27 0.333107
+    100       HammingIndep, L=1200, r=25 0.600244
+     56                SampleCorr, k = 2 0.415233
+     63            WeightDistrib, r = 10 0.204775
+     51               SampleProd, t = 16 0.553064
+      3             CollisionOver, t = 2 0.979219
+     42               Permutation, t = 7 0.199081
+     61            WeightDistrib, r = 28 0.896685
+     87           LongestHeadRun, r = 27 0.831032
+     87           LongestHeadRun, r = 27 0.441264
+     99        HammingIndep, L=1200, r=0 0.637152
+     43              Permutation, t = 10 0.106723
+     50                SampleProd, t = 8 0.496702
+     11            CollisionOver, t = 21 0.0917056
+     81               LinearComp, r = 29 0.876011
+     81               LinearComp, r = 29 0.786855
+    106               AutoCor, d=3, r=27 0.0964035
+     52               SampleProd, t = 24 0.992153
+===== Tests for thread 1 =====
+     75       RandomWalk1 H (L=50, r=25) 0.538577
+     75       RandomWalk1 M (L=50, r=25) 0.827727
+     75       RandomWalk1 J (L=50, r=25) 0.403554
+     75       RandomWalk1 R (L=50, r=25) 0.00929664
+     75       RandomWalk1 C (L=50, r=25) 0.50225
+     83                LempelZiv, r = 15 0.89629
+     31          CouponCollector, r = 10 0.689784
+     25            ClosePairs NP, t = 16 0.793092
+     25           ClosePairs mNP, t = 16 0.678422
+     25          ClosePairs mNP1, t = 16 0.311764
+     25          ClosePairs mNP2, t = 16 0.536774
+     25        ClosePairs NJumps, t = 16 0.575752
+     25         ClosePairs mNP2S, t = 16 0.405532
+     21         BirthdaySpacings, t = 16 0.666162
+     37                      Gap, r = 20 0.832384
+     67           MatrixRank, L=30, r=26 0.510002
+     70               MatrixRank, L=5000 0.265033
+     12            CollisionOver, t = 21 0.0493764
+     26                 SimpPoker, r = 0 0.763798
+     66            MatrixRank, L=30, r=0 0.390718
+     77     RandomWalk1 H (L=1000, r=20) 0.0826865
+     77     RandomWalk1 M (L=1000, r=20) 0.470158
+     77     RandomWalk1 J (L=1000, r=20) 0.2046
+     77     RandomWalk1 R (L=1000, r=20) 0.212151
+     77     RandomWalk1 C (L=1000, r=20) 0.0172888
+      8             CollisionOver, t = 7 0.8264
+     55                SampleCorr, k = 1 0.0955464
+     86            LongestHeadRun, r = 0 0.426544
+     86            LongestHeadRun, r = 0 0.441264
+     58       AppearanceSpacings, r = 27 0.976517
+     34                       Gap, r = 0 0.534833
+     39                      Run, r = 15 0.636681
+===== Tests for thread 2 =====
+    105               AutoCor, d=1, r=27 0.398435
+     40               Permutation, t = 3 0.477743
+     38                       Run, r = 0 0.967997
+     32          CouponCollector, r = 20 0.747751
+     36                       Gap, r = 0 0.631794
+    102              Run of bits, r = 27 0.317814
+    102              Run of bits, r = 27 0.612768
+      5             CollisionOver, t = 3 0.031154
+      4             CollisionOver, t = 2 0.570682
+     27                SimpPoker, r = 27 0.224515
+      9            CollisionOver, t = 14 0.441615
+     96         HammingIndep, L=30, r=27 0.759227
+     16          BirthdaySpacings, t = 7 0.174354
+     76      RandomWalk1 H (L=1000, r=0) 0.935372
+     76      RandomWalk1 M (L=1000, r=0) 0.551328
+     76      RandomWalk1 J (L=1000, r=0) 0.36427
+     76      RandomWalk1 R (L=1000, r=0) 0.865688
+     76      RandomWalk1 C (L=1000, r=0) 0.457131
+     47                   MaxOft, t = 16 0.148221
+     47                MaxOft AD, t = 16 0.0886838
+     73                              GCD 0.605888
+     24             ClosePairs NP, t = 9 0.711624
+     24            ClosePairs mNP, t = 9 0.822284
+     24           ClosePairs mNP1, t = 9 0.874114
+     24           ClosePairs mNP2, t = 9 0.431897
+     24         ClosePairs NJumps, t = 9 0.438903
+     24          ClosePairs mNP2S, t = 9 0.29808
+     94            HammingCorr, L = 1200 0.517278
+     30           CouponCollector, r = 0 0.717698
+===== Tests for thread 3 =====
+     71               MatrixRank, L=5000 0.49554
+     98         HammingIndep, L=300, r=0 0.911193
+     33          CouponCollector, r = 27 0.978983
+     14          BirthdaySpacings, t = 3 0.434546
+     54               SampleMean, r = 10 0.352207
+      2               SerialOver, r = 22 0.749044
+    104                AutoCor, d=3, r=0 0.366725
+     65                     SumCollector 0.581239
+    103                AutoCor, d=1, r=0 0.979125
+     22             ClosePairs NP, t = 3 0.265852
+     22            ClosePairs mNP, t = 3 0.221292
+     22           ClosePairs mNP1, t = 3 0.673033
+     22           ClosePairs mNP2, t = 3 0.594126
+     22         ClosePairs NJumps, t = 3 0.672043
+     22          ClosePairs mNP2S, t = 3 0.305315
+     59             WeightDistrib, r = 0 0.297619
+     60            WeightDistrib, r = 20 0.963789
+     92              HammingCorr, L = 30 0.831467
+     13          BirthdaySpacings, t = 2 0.437836
+     53                SampleMean, r = 0 0.787649
+     95          HammingIndep, L=30, r=0 0.154871
+     41               Permutation, t = 5 0.463598
+     10            CollisionOver, t = 14 0.19091
+===== Tests for thread 4 =====
+      7             CollisionOver, t = 7 0.953506
+     46                    MaxOft, t = 8 0.210236
+     46                 MaxOft AD, t = 8 0.741605
+     78     RandomWalk1 H (L=10000, r=0) 0.603703
+     78     RandomWalk1 M (L=10000, r=0) 0.769972
+     78     RandomWalk1 J (L=10000, r=0) 0.659086
+     78     RandomWalk1 R (L=10000, r=0) 0.339294
+     78     RandomWalk1 C (L=10000, r=0) 0.40232
+     84                  Fourier3, r = 0 0.39808
+     88          PeriodsInStrings, r = 0 0.741026
+     64            WeightDistrib, r = 26 0.0173368
+     29                SimpPoker, r = 25 0.317986
+     18          BirthdaySpacings, t = 8 0.379318
+     69         MatrixRank, L=1000, r=26 0.495874
+     93             HammingCorr, L = 300 0.748366
+     57        AppearanceSpacings, r = 0 0.313713
+     72                           Savir2 0.069768
+     48                   MaxOft, t = 24 0.0106078
+     48                MaxOft AD, t = 24 0.669681
+      1                SerialOver, r = 0 0.334209
+     44           CollisionPermut, r = 0 0.335196
+     79    RandomWalk1 H (L=10000, r=15) 0.688002
+     79    RandomWalk1 M (L=10000, r=15) 0.135264
+     79    RandomWalk1 J (L=10000, r=15) 0.284231
+     79    RandomWalk1 R (L=10000, r=15) 0.546088
+     79    RandomWalk1 C (L=10000, r=15) 0.607689
+      6             CollisionOver, t = 3 0.6436
+===== Tests for thread 5 =====
+     49                   MaxOft, t = 32 0.948458
+     49                MaxOft AD, t = 32 0.647792
+     90            HammingWeight2, r = 0 0.267337
+     35                      Gap, r = 25 0.552739
+     45          CollisionPermut, r = 10 0.542401
+     74        RandomWalk1 H (L=50, r=0) 0.731456
+     74        RandomWalk1 M (L=50, r=0) 0.965964
+     74        RandomWalk1 J (L=50, r=0) 0.37248
+     74        RandomWalk1 R (L=50, r=0) 0.604312
+     74        RandomWalk1 C (L=50, r=0) 0.790728
+     91           HammingWeight2, r = 27 0.520736
+     15          BirthdaySpacings, t = 4 0.189772
+     82                 LempelZiv, r = 0 0.800183
+     89         PeriodsInStrings, r = 20 0.329469
+     62             WeightDistrib, r = 0 0.647114
+     20         BirthdaySpacings, t = 16 0.255494
+     23             ClosePairs NP, t = 5 0.529247
+     23            ClosePairs mNP, t = 5 0.459131
+     23           ClosePairs mNP1, t = 5 0.12648
+     23           ClosePairs mNP2, t = 5 0.672885
+     23         ClosePairs NJumps, t = 5 0.878202
+     23          ClosePairs mNP2S, t = 5 0.437259
+     68          MatrixRank, L=1000, r=0 0.204499
+     97         HammingIndep, L=300, r=0 0.994688
+     28                 SimpPoker, r = 0 0.78233
+     19          BirthdaySpacings, t = 8 0.540501
+     80                LinearComp, r = 0 0.687559
+     80                LinearComp, r = 0 0.771589
+
+========= Summary results of BigCrush(mt) =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Interleaved_Mx3
+ Number of statistics:         160
+ Total CPU time (all cores):   02:45:28.687
+ Elapsed time:                 00:31:54.387
+ p-values checksum:            0x72B9FC6587792BD8
+
+ All tests were passed

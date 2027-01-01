@@ -1,0 +1,25 @@
+# Same test as: smokerand express RomuDuoJr.dll --nthreads=8  (with the random seed below)
+# Run in December 2026 with my earlier scripts
+
+==================== 'express' battery report ====================
+Generator name:    rnd::RomuDuoJr
+Output size, bits: 64
+SmokeRand version: 0.53-msvc-win64
+Used seed:         _08_z5YFXeaomLLryLz61cVubIPu84AUKk0mjy/2pXehTTE=
+
+    # Test name                      xemp              p Interpretation  Thr#
+-------------------------------------------------------------------------------
+    1 byte_freq                  0.804153          0.537 Ok                 6
+    2 bspace32_1d                    4105          0.440 Ok                 8
+    3 bspace8_4d                      979          0.919 Ok                 5
+    4 bspace4_8d                      499          0.708 Ok                 7
+    5 bspace4_8d_dec                    5          0.516 Ok                 2
+    6 linearcomp_high                5001          0.667 Ok                 3
+    7 linearcomp_low                 5000          0.667 Ok                 4
+-------------------------------------------------------------------------------
+Passed:        7
+Suspicious:    0
+Failed:        0
+Quality (0-4): 4.00 (good)
+Elapsed time:  00:00:01
+Used seed:     _08_z5YFXeaomLLryLz61cVubIPu84AUKk0mjy/2pXehTTE=

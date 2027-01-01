@@ -1,0 +1,21 @@
+# Same test as: smokerand s=testu01_plugin.dll Xoshiro256SS.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --filter=interleaved32 --testid=75
+# Run in December 2026 with my earlier scripts
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     75       RandomWalk1 H (L=50, r=25) 0.858852
+     75       RandomWalk1 M (L=50, r=25) 0.776684
+     75       RandomWalk1 J (L=50, r=25) 0.865353
+     75       RandomWalk1 R (L=50, r=25) 0.935053
+     75       RandomWalk1 C (L=50, r=25) 0.987651
+
+========= Summary results of BigCrush(mt) test 75 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Interleaved_rnd__Xoshiro256SS
+ Number of statistics:         5
+ Total CPU time (all cores):   00:00:18.843
+ Elapsed time:                 00:00:18.910
+ p-values checksum:            0x329681F9D9407361
+
+ All tests were passed
