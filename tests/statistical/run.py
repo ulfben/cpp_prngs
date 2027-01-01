@@ -92,14 +92,14 @@ def full_tests():
     long += [practrand(f"practrand/SmallFast16-{s}", ["sequence", "SmallFast16", s], 42, "fail") for s in SEEDS_16]  # at 2^35
     for e in ENGINES:
         if e == "Mwc8":
-            sizes = [("1", 42), ("2", 42)]
+            sizes = [("1", 43), ("2", 42)]
         elif e == "Mx3":
             sizes = [("1", 42)]
         elif e == "SmallFast16":
             continue
         else:
             sizes = [("1", 40), ("2", 42)]
-        long += [practrand(f"practrand/{e}-{s}", ["sequence", e, s], size) for s, size in sizes]
+        long += [practrand(f"practrand/{e}-{s}", ["sequence", e, s], size, "fail" if size == 43 else "pass") for s, size in sizes]
 
     crush = [testu01("BigCrush", e, "fail" if e == "SmallFast8" else "pass") for e in ["SmallFast8"] + ENGINES]
 

@@ -1,0 +1,17 @@
+# smokerand s=testu01_plugin.dll Sirius64.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --filter=interleaved32 --testid=39
+# output fingerprint: 325c7f92f23f3fb2-f4fad2e095278579
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     39                      Run, r = 15 0.724657
+
+========= Summary results of BigCrush(mt) test 39 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Interleaved_Sirius64
+ Number of statistics:         1
+ Total CPU time (all cores):   00:02:45.796
+ Elapsed time:                 00:02:47.658
+ p-values checksum:            0x4EA934E663117E5D
+
+ All tests were passed

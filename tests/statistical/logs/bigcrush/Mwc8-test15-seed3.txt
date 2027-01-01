@@ -1,0 +1,17 @@
+# smokerand s=testu01_plugin.dll Mwc8.dll --batparam=BigCrush --nthreads=1 --seed=BigCrush-3 --testid=15
+# output fingerprint: 84c77df3eeda98b6-06651a7f477859f2
+
+--- report.txt ---
+===== Tests for thread 0 =====
+     15          BirthdaySpacings, t = 4 0.0932433
+
+========= Summary results of BigCrush(mt) test 15 =========
+
+ Version:                      TestU01 1.2.3
+ Generator:                    Mwc8
+ Number of statistics:         1
+ Total CPU time (all cores):   00:01:39.000
+ Elapsed time:                 00:01:39.388
+ p-values checksum:            0x4E9134E36316F19E
+
+ All tests were passed

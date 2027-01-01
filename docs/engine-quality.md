@@ -362,30 +362,32 @@ I also ran a deliberately weak generator, to make sure that the tests can catch 
 
 The test also caught a mistake of my own. An earlier version of the library used mx3 with a multiplier I had picked for fun. Fed a plain counter, it passed 2<sup>42</sup> bytes without a hint of trouble. But 32 of the 256 patterns failed, the first after only 2<sup>25</sup> bytes, so I went back to Maiga's original.
 
-Even a good mixer can have a blind spot that no test looked for. In 2026, Sophie Swett ([tswett](https://github.com/tswett)) [discovered](https://sophieswett.blogspot.com/2026/07/mixers-xsmtest-program-and-shift.html) that for mx3 and many similar mixers, doubling the input sometimes just shifts the output one bit to the left. For mx3 it happens to about 1 in 32 random inputs without the top bit set. The 256 patterns can't show it, because each one is tested by itself. The cure is simple: the library adds a constant to the input before mixing. In my test of 20 million random inputs, that brought the count from 313,715 to zero.
+Even a good mixer can have a blind spot that no test looked for. In 2026, Sophie Swett ([tswett](https://github.com/tswett)) [discovered](https://sophieswett.blogspot.com/2026/07/mixers-xsmtest-program-and-shift.html) that for mx3 and many similar mixers, doubling the input sometimes just shifts the output one bit to the left. For mx3 it happens to about 1 in 32 random inputs without the top bit set. The 256 patterns can't show it, because each one is tested by itself. The cure is simple: the library adds a constant to the input before mixing. In my test of 20 million random inputs, that brought the count from 313,715 to zero. With the constant added, the mixer still passes all 256 patterns.
 
 **PractRand.** I used 10 seeds for `SmallFast16`, two for `Mwc8`, one to 2<sup>42</sup> bytes and one to 2<sup>43</sup>, and one for `Mx3`. The other eight got two each: one to 2<sup>40</sup> bytes and one to 2<sup>42</sup>. `SmallFast16` failed at 2<sup>35</sup> bytes with all 10 seeds.
 
-**SmokeRand.** I ran the four main batteries: `express`, `brief`, `default` and `full`. SmokeRand picks its own random seeds. All engines passed all four batteries.
+**SmokeRand.** I ran the four main batteries: `express`, `brief`, `default` and `full`. For `Mwc8`, `Mx3`, `PCG32` and `Sirius64` I used one fixed seed per battery. For the others, SmokeRand picked its own random seeds. All engines passed all four batteries.
 
 **BigCrush.** I ran every engine once through TestU01's largest battery. BigCrush is a fixed set of 106 tests that reads about 2<sup>40</sup> bytes and gives 160 results per engine. Each result is a [p-value](https://en.wikipedia.org/wiki/P-value), a number between 0 and 1 that says how unusual the output looks. Truly random data can land anywhere in that range, so only values very close to either end are interesting.
 
-TestU01 points out every p-value outside 0.001 to 0.999. Truly random data ends up there once in 500 results, so among my 1,760 results I'd expect about 3.5 by chance alone. I got four:
+TestU01 points out every p-value outside 0.001 to 0.999. Truly random data ends up there once in 500 results, so among my 1,760 results I'd expect about 3.5 by chance alone. I got six:
 
 | Engine | Test | p-value |
 |--------|------|--------:|
 | `SmallFast32` | 10, CollisionOver | 0.0005 |
+| `Mwc8` | 15, BirthdaySpacings | 0.0003 |
+| `Sirius64` | 39, Run | 0.0004 |
 | `QuarkBurst64` | 41, Permutation | 0.00009 |
 | `Konadare192` | 43, Permutation | 0.9995 |
 | `Xoshiro256SS` | 75, RandomWalk1 | 0.99986 |
 
-A real flaw comes back with other seeds, and bad luck doesn't. I ran those four tests again with two new seeds each, and none of the odd results came back. None of them were near a clear failure either, which I counted as a p-value within 10<sup>−10</sup> of 0 or 1.
+A real flaw comes back with other seeds, and bad luck doesn't. I ran those six tests again with two new seeds each, and none of the odd results came back. None of them were near a clear failure either, which I counted as a p-value within 10<sup>−10</sup> of 0 or 1.
 
 **Versions.** To repeat the tests, use these versions:
 
 | What | Version |
 |------|---------|
-| This library | commit [`7974df0`](https://github.com/ulfben/cpp_prngs/commit/7974df0) |
+| This library | commit [`b06e7c8`](https://github.com/ulfben/cpp_prngs/commit/b06e7c8) |
 | [PractRand](https://pracrand.sourceforge.net/) | 0.96, standard settings |
 | [SmokeRand](https://github.com/alvoskov/SmokeRand) | 0.53, commit [`25397ac`](https://github.com/alvoskov/SmokeRand/commit/25397ac7e070104b39f070e8fcc3122d88d0b8f1) |
 | [TestU01](https://simul.iro.umontreal.ca/testu01/tu01.html) | 1.2.3, commit [`57e98bf`](https://github.com/umontreal-simul/TestU01-2009/commit/57e98bf33880daedc930739c81e39b89a8d24dba), run on several threads with Voskov's TestU01-threads, commit [`ede40f6`](https://github.com/alvoskov/TestU01-threads/commit/ede40f6516c121af30c193613ae2dbc606c82f28) |

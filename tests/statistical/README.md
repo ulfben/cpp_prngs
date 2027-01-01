@@ -29,7 +29,7 @@ This takes about three days on a computer with 16 threads, and SmokeRand's `full
 | Tests | What they do | Section in the article |
 |---|---|---|
 | `seeds-first`, `seeds-turns` | PractRand to 2<sup>36</sup> bytes on neighboring seeds, and on neighboring streams for `PCG32` | Neighboring seeds |
-| `practrand` | PractRand to 2<sup>40</sup> or 2<sup>42</sup> bytes on one long sequence | PractRand |
+| `practrand` | PractRand to 2<sup>40</sup> or 2<sup>42</sup> bytes on one long sequence, and to 2<sup>43</sup> for `Mwc8` | PractRand |
 | `smokerand-*` | The batteries `express`, `brief`, `default` and `full` | SmokeRand |
 | `bigcrush` | TestU01's BigCrush. Odd results run again with two new seeds | BigCrush |
 | `rrc-mixer-*` | Seed mixers alone, on 256 input patterns to 2<sup>32</sup> bytes each | The seed mixer |
@@ -43,13 +43,13 @@ python tests/statistical/run.py full --list
 python tests/statistical/run.py full --status
 ```
 
-Three failures are expected, besides those of the known-bad generators: `SmallFast16` fails PractRand at 2<sup>35</sup> bytes, `RomuDuoJr` fails on first draws at 2<sup>30</sup>, and MurmurHash3's mixer fails the RRC patterns. The script counts these as `ok`. `measured` means that I have no earlier result to compare with.
+Four failures are expected, besides those of the known-bad generators: `SmallFast16` fails PractRand at 2<sup>35</sup> bytes, `Mwc8` with seed 1 fails at 2<sup>43</sup>, `RomuDuoJr` fails on first draws at 2<sup>30</sup>, and MurmurHash3's mixer fails the RRC patterns. The script counts these as `ok`. `measured` means that I have no earlier result to compare with.
 
 ## Results
 
 The results end up in `build/results/`, with one log per test and a `summary.md`. The first line of each log shows the exact command, so you can also run a test by hand.
 
-My own logs are in [`logs/`](logs/summary.md). They were made with earlier scripts, and I have checked that the feeder here gives the same bytes for these engines. I trimmed the SmokeRand and BigCrush logs to their reports, because the rest described my computer. `Mwc8`, `PCG32` and `Sirius64` are missing: I changed their seeding after my first tests, so I'm running them again. So is `Mx3`, because I'm about to change its mixer. `logs/` also leaves out the 256 logs per mixer. In those, mx3 passed all 256 patterns to 2<sup>32</sup> bytes, and MurmurHash3's mixer failed all 256 at 2<sup>14</sup> to 2<sup>19</sup> bytes.
+My own logs are in [`logs/`](logs/summary.md). Those for `Mwc8`, `Mx3`, `PCG32` and `Sirius64` come from the scripts here. The others were made with earlier scripts, and I have checked that the feeder here gives the same bytes for those engines. I trimmed the SmokeRand and BigCrush logs to their reports, because the rest described my computer. `logs/` leaves out the 256 logs per mixer, but the summary has their results. The library's own mixer passed all 256 patterns to 2<sup>32</sup> bytes, and MurmurHash3's mixer failed all 256 at 2<sup>14</sup> to 2<sup>19</sup> bytes.
 
 The article also mentions versions of `Mwc8` with 4 and 5 bytes of state. Those were experiments that never became part of the library, so you can't repeat them here.
 
@@ -63,7 +63,7 @@ The article also mentions versions of `Mwc8` with 4 and 5 bytes of state. Those 
 | [TestU01-threads](https://github.com/alvoskov/TestU01-threads) | | commit `ede40f6516c121af30c193613ae2dbc606c82f28` |
 
 - **PractRand** uses seeds 1 and 2, and only seed 1 for `Mx3`. `SmallFast16` gets 10 seeds and `SmallFast8` 20, all listed in `run.py`. The settings are the standard ones, except that the RRC tests use `-tf 2`, as Pelle Evensen did.
-- **SmokeRand** uses a fixed seed per battery, such as `full-1`. My earlier runs used random seeds, so your exact numbers will differ from my logs.
+- **SmokeRand** uses a fixed seed per battery, such as `full-1`. My earlier runs used random seeds, so your exact numbers will differ from the logs that say so.
 - **BigCrush** uses the seed `BigCrush-1`, and 2 and 3 for the reruns. It always runs on 6 threads, because the number of threads decides which test gets which part of the output.
 - **Narrow engines:** SmokeRand and TestU01 read at least 32 bits at a time, so the draws of 8-bit and 16-bit engines are packed together, first draw lowest. TestU01 reads 64-bit engines as two halves.
 - **Mixers** are Evensen's [RRC test](https://mostlymangling.blogspot.com/2019/01/better-stronger-mixer-and-test-procedure.html): a counter, optionally reversed, rotated by 0 to 63 bits, and optionally inverted. `RomuDuoJr` and `Konadare192` mix the seed in their own constructors, so I test each word of the state they start from.
