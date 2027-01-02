@@ -170,11 +170,13 @@ Published tests rarely explore this kind of use. They typically follow one long 
 
 To my surprise, both `PCG32` and `Sirius64` failed both experiments within 1 MiB! There was nothing wrong with the algorithms themselves; I was handing them their seeds almost untouched. Once I started mixing the seeds, both passed.
 
-There is one remaining failure: if you seed `RomuDuoJr` 134 million times with consecutive integers, drawing exactly one number each time, PractRand can tell that something isn't quite right.
+`RomuDuoJr` was harder to catch. Seeded with 0, 1, 2 and so on, it lasted for 134 million generators before PractRand could tell that something wasn't quite right. If that describes your game, I'd love to know what you're making. :)
 
-If that describes your game, I'd love to know what you're making. :)
+But say your game has several random worlds, and every region needs its own generator. You could put the region's number in one half of the seed and the world's in the other. With the region in the lower half, all was well for the 67 million regions I tested. With the region in the upper half, PractRand needed 131,072 regions at most, and sometimes only 8,192.
 
-More seriously, if you write or borrow a generator of your own, test it the way you intend to use it. A generator that produces an excellent long sequence doesn't necessarily produce excellent short sequences from neighboring seeds.
+You'd never notice while playing. I rolled a die in every region, and they looked perfectly fair. But I don't want you to have to wonder which half is the safe one, so I gave `RomuDuoJr` a new seeding routine. Now both work. The whole story is in [Good generator, bad seed](good-generator-bad-seed.md).
+
+If you write or borrow a generator of your own, test it the way you intend to use it. A generator that produces an excellent long sequence doesn't necessarily produce excellent short sequences from neighboring seeds.
 
 ### When does quality matter?
 
@@ -216,7 +218,7 @@ My default for desktop and console games, designed by [Mark Overton](http://www.
 
 In 2020, [Rhet Butler](https://web.archive.org/web/20220820050719/https://rhet.dev/) benchmarked 47 generators on nine game consoles, in a [PRNG Battle Royale](https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/). He was looking for the one generator for game development: statistically sound, fast on average, and with the best worst case across every console and test. RomuDuoJr won. It's among the fastest in my own [desktop benchmarks](../README.md#performance-benchmarks) as well.
 
-Unlike some of the others, it has no guaranteed period. With 128 bits of state, the chance of landing on a short cycle is negligible, and Butler went to some lengths to [check for unlucky seeds](#notes-on-individual-engines).
+Unlike some of the others, it has no guaranteed period. With 128 bits of state, the chance of landing on a short cycle is [negligible](#guaranteed-and-expected-periods).
 
 It's small, fast and well tested. Unless you need a particular feature of another engine, this is where I'd start.
 
@@ -356,7 +358,9 @@ So I asked two different questions:
 - *First draws:* one number from each seed, then on to the next seed.
 - *Taking turns:* 256 generators, with seeds 0 to 255, giving one number each in turn, like 256 regions of a world that each draw a number every frame. If two neighbors are related, their numbers end up close together in the output, where PractRand can spot the pattern. Testing each generator by itself would miss it.
 
-I also ran a deliberately weak generator, to make sure that the tests can catch bad seeding. It failed both at 2<sup>20</sup> bytes, and so did `PCG32` and `Sirius64`, until I [mixed their seeds](https://github.com/ulfben/cpp_prngs/pull/33). Now all engines pass both to 2<sup>36</sup> bytes, with one exception: on first draws, `RomuDuoJr` fails at 2<sup>30</sup> bytes, which is 134 million generators. `PCG32` with neighboring streams also passes both.
+I also ran a deliberately weak generator, to make sure that the tests can catch bad seeding. It failed both at 2<sup>20</sup> bytes, and so did `PCG32` and `Sirius64`, until I [mixed their seeds](https://github.com/ulfben/cpp_prngs/pull/33). `RomuDuoJr` failed on first draws at 2<sup>30</sup> bytes, which is 134 million generators, until I replaced its seeding. Now all engines pass both to 2<sup>36</sup> bytes. `PCG32` with neighboring streams also passes both.
+
+Seeds aren't always 0, 1, 2, so I also took the first draw from seeds in 256 other regular patterns, described below, to 2<sup>32</sup> bytes each. Every engine passes all 256, except `Xoshiro256SS`, which fails 21 of them at 2<sup>28</sup> bytes or later. That's at least 34 million generators, with seeds such as a counter with its bits reversed.
 
 **The seed mixer.** `from_text`, `PCG32` and `Mwc8` all use the [mx3](https://github.com/jonmaiga/mx3) mixer to turn a seed into a starting point. So mx3 has to cope with the seeds people choose, such as 0, 1, 2 or an ID shifted into the upper bits. I tested it with a counter whose bits I rotated, reversed and flipped, in 256 combinations, an idea from Pelle Evensen's [RRC test](https://mostlymangling.blogspot.com/2019/01/better-stronger-mixer-and-test-procedure.html). All 256 passed PractRand to 2<sup>32</sup> bytes. MurmurHash3's mixer, which I ran for comparison, failed all 256 within 2<sup>24</sup> bytes.
 
@@ -426,7 +430,7 @@ A check of the lowest bit of each number failed at 2<sup>43</sup> too, so this i
 
 ### Notes on individual engines
 
-- **`RomuDuoJr`:** Overton estimates its *capacity*, the amount of output before statistical flaws become detectable, at 2<sup>51</sup> bytes or more. That is the lowest in the Romu family, and still days of output at full speed. The seeding comes from [Rhet Butler](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h). Worried that some seed might land on a short cycle, he checked by brute force that no 32-bit seed repeats within its first 2<sup>24</sup> bytes (about 2 million draws), and no 16-bit seed within its first 2<sup>36</sup> bytes (about 8.6 billion draws). His consoles were Nintendo Switch, PlayStation 4, 4 Pro and 5, Xbox One, One X and Series X, and Stadia.
+- **`RomuDuoJr`:** Overton estimates its *capacity*, the amount of output before statistical flaws become detectable, at 2<sup>51</sup> bytes or more. That is the lowest in the Romu family, and still days of output at full speed. The seeding is my own: the engine takes six steps before the first draw, with an extra XOR-shift in each. It can be run backwards to recover the seed, so every seed gets its own starting state. Nobody has searched those states for short cycles. Rhet Butler did that for [his own seeding](https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h), by brute force: no 32-bit seed repeated within its first 2<sup>24</sup> bytes (about 2 million draws), and no 16-bit seed within its first 2<sup>36</sup> bytes (about 8.6 billion draws). With 128 bits of state I'd expect the same of mine, but that's an argument from odds. His consoles were Nintendo Switch, PlayStation 4, 4 Pro and 5, Xbox One, One X and Series X, and Stadia.
 - **`Sirius64`:** some 64-bit values never occur, but SmokeRand's [collision test](https://github.com/alvoskov/SmokeRand/blob/main/docs/results.md#64-bit-collision-test-results) over 173 TiB found as many repeated values as truly random draws would give (the [birthday problem](https://en.wikipedia.org/wiki/Birthday_problem)). The designer also reports no failures in BigCrush.
 - **`PCG32`:** the period and the 2<sup>63</sup> streams are proven. The designer's test ran to 2<sup>45</sup> bytes without a failure; an independent PractRand run, reported with SmokeRand's results, failed at 2<sup>46</sup> bytes (64 TiB). Both are far past anything a game draws.
 - **`Xoshiro256SS`:** O'Neill [showed](https://www.pcg-random.org/posts/a-quick-look-at-xoshiro256.html) that multiplying its output by certain constants exposes patterns, which matters for researchers more than for games.
