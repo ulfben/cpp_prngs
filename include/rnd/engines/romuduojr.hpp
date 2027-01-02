@@ -14,9 +14,7 @@
   Featured as a top performer in Rhet Butler's "RNG Battle Royale" (2020):
   https://web.archive.org/web/20220704174727/https://rhet.dev/wheel/rng-battle-royale-47-prngs-9-consoles/
 
-  Butler's "Finer init" borrows the first multiplier and the 23/51 XOR-shifts
-  from Pelle Evensen's NASAM mixer. This port uses the same mixing steps.
-  https://mostlymangling.blogspot.com/2020/01/nasam-not-another-strange-acronym-mixer.html
+  The seeding is my own. See the constructor.
 
   C++ port and modifications by Ulf Benjaminsson, 2025
   https://github.com/ulfben/cpp_prngs/
@@ -46,18 +44,19 @@ public:
 
    constexpr RomuDuoJr() noexcept : RomuDuoJr(0xFEEDFACEFEEDFACEULL){}
 
-   // Seeding follows Rhet Butler's initializer, which he tested for short
-   // cycles: https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h
-   // Every seed gets its own starting state, except that 0 and UINT64_MAX
-   // share one. The steps below then scramble that start, so nearby seeds
-   // produce unrelated sequences.
+   // Seed by running the engine itself for a few steps before the first draw.
+   // RomuDuoJr spreads changes slowly towards the low bits, so each step first
+   // folds the upper half of y into the lower half. With that, five steps are
+   // enough to pass PractRand for regular seeds (0, 1, 2..., or a counter in the
+   // upper bits). Six leaves some margin, and every step costs time on small chips.
+   // Every step can be undone, so every seed gets its own starting state, and
+   // none of them leads to the invalid all-zero state.
    explicit constexpr RomuDuoJr(seed_type seed) noexcept
-      : x(0x9E6C63D0676A9A99ULL), y(static_cast<u64>(seed == 0) - seed){ // Butler's !seed - seed
-      y *= x;
-      y = y ^ (y >> 23) ^ (y >> 51);
-      y *= x;
-      x *= rnd::detail::rotl(y, 27);
-      y = y ^ (y >> 23) ^ (y >> 51);
+      : x(0x9E3779B97F4A7C15ULL), y(seed){
+      for(uint8_t i = 0; i < 6; ++i){
+         y ^= y >> 32;
+         next();
+      }
    }
 
    constexpr void seed() noexcept{

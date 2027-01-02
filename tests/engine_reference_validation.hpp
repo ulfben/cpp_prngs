@@ -144,37 +144,45 @@ namespace rnd::detail::validation {
 		"RomuDuoJr output does not match the original reference implementation"
 	);
 
-	// RomuDuoJr seeding, transcribed from Rhet Butler's xromu2jr initializer:
-	// https://github.com/Almightygir/rhet_RNG/blob/main/xromu2jr.h
-	constexpr RomuDuoJr expected_romuduojr(uint64_t s) noexcept{
-		uint64_t x = 0x9E6C63D0676A9A99ULL;
-		uint64_t y = static_cast<uint64_t>(!s) - s;
-		y *= x;
-		y ^= y >> 23 ^ y >> 51;
-		y *= x;
-		x *= y << 27 | y >> 37;
-		y ^= y >> 23 ^ y >> 51;
-		return RomuDuoJr::from_state({x, y});
+	// RomuDuoJr seeding, written independently of the engine: six steps of
+	// Overton's transition, each after folding the upper half of y into the lower.
+	constexpr RomuDuoJr expected_romuduojr(uint64_t seed) noexcept{
+		romu_state state{0x9E3779B97F4A7C15ULL, seed};
+		for(int i = 0; i < 6; ++i){
+			state.y ^= state.y >> 32;
+			(void) romu_next(state);
+		}
+		return RomuDuoJr::from_state({state.x, state.y});
 	}
 
-	constexpr bool romuduojr_seed_maps_to_butler(uint64_t seed) noexcept{
+	// Run the seeding backwards to recover the seed. That this works shows that
+	// no two seeds share a starting state.
+	constexpr uint64_t romuduojr_recover_seed(RomuDuoJr::state_type state) noexcept{
+		uint64_t inverse = 1; // of the multiplier, by Newton's method
+		for(int i = 0; i < 6; ++i) inverse *= 2 - 15241094284759029579ULL * inverse;
+		for(int i = 0; i < 6; ++i){
+			const uint64_t previous_y = state.x * inverse;
+			state.x = previous_y - ((state.y >> 27) | (state.y << 37));
+			state.y = previous_y ^ (previous_y >> 32);
+		}
+		return state.x == 0x9E3779B97F4A7C15ULL ? state.y : ~state.y; // a wrong x must not pass
+	}
+
+	constexpr bool romuduojr_seed_maps_to_reference(uint64_t seed) noexcept{
 		RomuDuoJr reseeded{};
 		reseeded.seed(seed);
-		return RomuDuoJr{seed} == expected_romuduojr(seed) && reseeded == RomuDuoJr{seed};
+		return RomuDuoJr{seed} == expected_romuduojr(seed) && reseeded == RomuDuoJr{seed}
+			&& romuduojr_recover_seed(RomuDuoJr{seed}.state()) == seed;
 	}
-	static_assert(romuduojr_seed_maps_to_butler(0));
-	static_assert(romuduojr_seed_maps_to_butler(1));
-	static_assert(romuduojr_seed_maps_to_butler(42));
-	static_assert(romuduojr_seed_maps_to_butler(uint64_t{1} << 63));
-	static_assert(romuduojr_seed_maps_to_butler(0xFEEDFACEFEEDFACEULL));
-	static_assert(romuduojr_seed_maps_to_butler(UINT64_MAX));
+	static_assert(romuduojr_seed_maps_to_reference(0));
+	static_assert(romuduojr_seed_maps_to_reference(1));
+	static_assert(romuduojr_seed_maps_to_reference(42));
+	static_assert(romuduojr_seed_maps_to_reference(uint64_t{1} << 63));
+	static_assert(romuduojr_seed_maps_to_reference(0xFEEDFACEFEEDFACEULL));
+	static_assert(romuduojr_seed_maps_to_reference(UINT64_MAX));
 	static_assert(RomuDuoJr{} == RomuDuoJr{0xFEEDFACEFEEDFACEULL});
 
-	// Seeds that differ only in the top bit stay distinct; 0 and UINT64_MAX
-	// are the one documented pair that shares a state.
-	static_assert(RomuDuoJr{uint64_t{1}} != RomuDuoJr{(uint64_t{1} << 63) | 1});
-	static_assert(RomuDuoJr{uint64_t{0}} != RomuDuoJr{uint64_t{1} << 63});
-	static_assert(RomuDuoJr{uint64_t{0}} == RomuDuoJr{UINT64_MAX});
+	static_assert(RomuDuoJr{uint64_t{0}} != RomuDuoJr{UINT64_MAX});
 	static_assert(RomuDuoJr{uint32_t{42}} == RomuDuoJr{uint64_t{42}});
 
 	// Bob Jenkins' Small Fast reference implementation.

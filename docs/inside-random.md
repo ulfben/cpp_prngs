@@ -67,7 +67,7 @@ struct xromu2jr { //Wrapper released by NWDD into the public domain - https://rh
 };
 ```
 
-That is the whole thing! An engine, a tested seeding routine, ranges, floats, signs and raw bits, in about 45 lines of code. You can read it in two minutes, drop it into your game, and have a pretty good idea of what every call costs. It leans on the best-known tricks in the field: [Daniel Lemire's](https://lemire.me/blog/) multiply-shift range reduction, [Iñigo Quilez](https://iquilezles.org/)'s float construction, [Pelle Evensen](https://mostlymangling.blogspot.com/)'s mixer. My `RomuDuoJr` seeding is Butler's.
+That is the whole thing! An engine, a tested seeding routine, ranges, floats, signs and raw bits, in about 45 lines of code. You can read it in two minutes, drop it into your game, and have a pretty good idea of what every call costs. It leans on the best-known tricks in the field: [Daniel Lemire's](https://lemire.me/blog/) multiply-shift range reduction, [Iñigo Quilez](https://iquilezles.org/)'s float construction, [Pelle Evensen](https://mostlymangling.blogspot.com/)'s mixer. My own `RomuDuoJr` used Butler's seeding too, until [I tested it](good-generator-bad-seed.md).
 
 Those 460 lines I confessed to earlier? Nearly 900 if we include the portability helpers. And we haven't even got to the engines!
 
