@@ -21,6 +21,7 @@ The library is a collection of small engines and one frontend, `Random<E>`. Choo
 If you want a random-number generator that is:
 
 * compact (**4–32 bytes of state**) and [fast](https://github.com/ulfben/cpp_prngs#performance-benchmarks)
+* at home on 8-bit Arduinos, where the small engines roll 0–99 [about 9 times faster than `random(100)`](#random-numbers-on-arduino-avr)
 * deterministic across platforms[^determinism]
 * [easy to seed](https://github.com/ulfben/cpp_prngs#seeding)
 * [feature-rich](https://github.com/ulfben/cpp_prngs#random-api), with integers, floats, coin flips, weighted draws, random element selection, approximate normal samples, raw bits
@@ -60,7 +61,7 @@ const uint16_t blink_ms = rng.between(uint16_t{100}, uint16_t{500});
 const bool turn_left = rng.coin_flip();
 ```
 
-These are about 7 times faster than `rand() % n`; see the [AVR benchmark](#random-numbers-on-arduino-avr).
+Rolling 0–99 with `SmallFast16` or `Mwc8` is about 9 times faster than Arduino's `random(100)`, and about 7 times faster than `rand() % 100`. Fixed limits are faster still: `rng.next<100>()` is 12 to 18 times faster than `random(100)`. In my [size test](#random-numbers-on-arduino-avr), `SmallFast16` also added less code to the sketch than `rand()` or `random()`, for 4 more bytes of RAM.
 
 The Arduino AVR core defaults to C++11, so make sure to compile your sketch as C++17. See [Building for Arduino AVR](#building-for-arduino-avr) for a complete Arduino CLI command.
 
@@ -400,23 +401,27 @@ On an 8-bit AVR, the C library's `rand()` and Arduino's own `random()` are slow:
 
 ![Bounded integers on Arduino AVR](benchmarks/results/avr-bounded-integer-2026-12.png)
 
-| Generator | Random bits per draw | One draw | Per random byte | 0–99, bound known at runtime | 0–99, bound known at compile time |
-|---|---:|---:|---:|---:|---:|
-| `Mwc8` | 8 | 3.3 µs | 3.3 µs | 9.5 µs | 5.1 µs |
-| `SmallFast16` | 16 | 5.3 µs | 2.6 µs | 9.9 µs | 7.6 µs |
-| `QuarkBurst64` | 64 | 28.1 µs | 3.5 µs | 39.6 µs | 37.7 µs |
-| `Konadare192` | 64 | 37.8 µs | 4.7 µs | 49.4 µs | 48.2 µs |
-| `SmallFast32` | 32 | 39.4 µs | 9.9 µs | 47.0 µs | 42.3 µs |
-| `RomuDuoJr` | 64 | 41.0 µs | 5.1 µs | 53.0 µs | 53.0 µs |
-| `SmallFast64` | 64 | 46.8 µs | 5.9 µs | 58.4 µs | 56.1 µs |
-| Arduino `random()` | 31 | 51.0 µs | 13.2 µs | 91.4 µs | 90.7 µs |
-| C `rand()` | 15 | 52.2 µs | 27.8 µs | 66.2 µs | 66.0 µs |
-| `Sirius64` | 64 | 61.4 µs | 7.7 µs | 75.0 µs | 73.3 µs |
-| `PCG32` | 32 | 66.5 µs | 16.6 µs | 71.9 µs | 70.6 µs |
-| `Xoshiro256SS` | 64 | 82.7 µs | 10.3 µs | 94.5 µs | 93.1 µs |
-| `Mx3` | 64 | 95.1 µs | 11.9 µs | 106.7 µs | 105.5 µs |
+| Generator | Random bits per draw | One draw | Per random byte | 0–99, bound known at runtime | 0–99, bound known at compile time | Flash added | RAM added |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Mwc8` | 8 | 3.3 µs | 3.3 µs | 9.5 µs | 5.1 µs | 1,022 B | 6 B |
+| `SmallFast16` | 16 | 5.3 µs | 2.6 µs | 9.9 µs | 7.6 µs | 474 B | 8 B |
+| `QuarkBurst64` | 64 | 28.1 µs | 3.5 µs | 39.6 µs | 37.7 µs | 1,852 B | 24 B |
+| `Konadare192` | 64 | 37.8 µs | 4.7 µs | 49.4 µs | 48.2 µs | 2,256 B | 24 B |
+| `SmallFast32` | 32 | 39.4 µs | 9.9 µs | 47.0 µs | 42.3 µs | 1,258 B | 16 B |
+| `RomuDuoJr` | 64 | 41.0 µs | 5.1 µs | 53.0 µs | 53.0 µs | 1,330 B | 16 B |
+| `SmallFast64` | 64 | 46.8 µs | 5.9 µs | 58.4 µs | 56.1 µs | 1,506 B | 32 B |
+| Arduino `random()` | 31 | 51.0 µs | 13.2 µs | 91.4 µs | 90.7 µs | 666 B | 4 B |
+| C `rand()` | 15 | 52.2 µs | 27.8 µs | 66.2 µs | 66.0 µs | 516 B | 4 B |
+| `Sirius64` | 64 | 61.4 µs | 7.7 µs | 75.0 µs | 73.3 µs | 1,104 B | 8 B |
+| `PCG32` | 32 | 66.5 µs | 16.6 µs | 71.9 µs | 70.6 µs | 1,294 B | 16 B |
+| `Xoshiro256SS` | 64 | 82.7 µs | 10.3 µs | 94.5 µs | 93.1 µs | 1,876 B | 32 B |
+| `Mx3` | 64 | 95.1 µs | 11.9 µs | 106.7 µs | 105.5 µs | 1,186 B | 8 B |
 
-`Mwc8` and `SmallFast16` are about 7 times faster than `rand() % 100`, and more when the bound is known at compile time. `QuarkBurst64` is the fastest 64-bit engine here, almost twice as fast as `rand()` while giving 64 random bits instead of 15. Four engines take longer per draw than `rand()`, but every engine costs less per random byte.
+`Mwc8` and `SmallFast16` are about 9 times faster than `random(100)` and 7 times faster than `rand() % 100`. With the bound known at compile time they are 12 to 18 times faster than `random(100)`. A fixed power of two is better still: `next<64>()` on `Mwc8` takes 3.4 µs, about the same as a bare draw, while `rand() % 64` takes 66 µs.
+
+The 64-bit engines are impressive too, on a chip that works with 8 bits at a time. `RomuDuoJr`, my default on the desktop, makes random bytes about 5 times faster than `rand()` and 2.6 times faster than `random()`. Each draw gives 64 random bits instead of 15 or 31, and still takes about 20% less time than either. It also rolls 0–99 about 1.7 times faster than `random(100)` and 1.25 times faster than `rand() % 100`. `QuarkBurst64` is faster still. Four engines take longer per draw than `rand()`, but every engine costs less per random byte.
+
+The price is mostly flash. The last two columns show what each generator adds to an otherwise empty Leonardo sketch that seeds it at runtime and makes four bounded draws. `SmallFast16` is smaller than both built-in generators. `Mwc8` takes about 350–500 bytes more than they do, and `RomuDuoJr` about 650–800 bytes more, out of the 28,672 bytes a Leonardo sketch can use. Every engine needs more RAM than the 4 bytes of the built-in generators, but never more than 32 bytes. Sizes depend on how a sketch uses the generator and on what the compiler inlines, so yours will differ.
 
 The [benchmark sketch](benchmarks/avr_engine_timing/avr_engine_timing.ino) times the six generators in the graph on your own board, and you can swap in the others. Small differences between engines can change from one sketch to the next.
 
