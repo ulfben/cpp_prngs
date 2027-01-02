@@ -82,8 +82,7 @@ def full_tests():
     for mode in "first", "turns":
         seeding.append(practrand(f"seeds-{mode}/WeakSeeding", [mode, "WeakSeeding"], 36, "fail"))
         for e in ENGINES + ["PCG32Streams"]:
-            known = "fail" if (mode, e) == ("first", "RomuDuoJr") else "pass"  # at 2^30 bytes
-            seeding.append(practrand(f"seeds-{mode}/{e}", [mode, e], 36, known))
+            seeding.append(practrand(f"seeds-{mode}/{e}", [mode, e], 36))
 
     batteries = [smokerand(b, e) for b in ("express", "brief", "default", "full") for e in ENGINES]
     batteries += [smokerand(b, "SmallFast8", "pass" if b == "express" else "fail") for b in ("express", "brief", "default", "full")]
@@ -104,12 +103,12 @@ def full_tests():
     crush = [testu01("BigCrush", e, "fail" if e == "SmallFast8" else "pass") for e in ["SmallFast8"] + ENGINES]
 
     rrc = []
-    expected = {"murmur3": "fail", "mix": "pass"}
+    weak = {"murmur3": "fail", "variant13": "fail", "splitmix64": "fail", "Xoshiro256SS": None}  # Xoshiro256SS fails 21 of 256
     patterns = [(str(rev), str(rot), str(inv)) for inv in (0, 1) for rev in (0, 1) for rot in range(64)]
     for mode, names in ("mixer", MIXERS), ("pattern", ENGINES):
         for n in names:
             rrc += [practrand(f"rrc-{mode}-{n}/rev{a}-rot{int(b):02}-inv{c}", [mode, n, a, b, c], 32,
-                              expected.get(n) if mode == "mixer" else None, rrc=True) for a, b, c in patterns]
+                              weak.get(n, "pass"), rrc=True) for a, b, c in patterns]
     return [(5, seeding), (8, batteries), (5, long), (CPUS, crush), (2, rrc)]
 
 

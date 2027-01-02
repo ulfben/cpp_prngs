@@ -33,7 +33,7 @@ This takes about three days on a computer with 16 threads, and SmokeRand's `full
 | `smokerand-*` | The batteries `express`, `brief`, `default` and `full` | SmokeRand |
 | `bigcrush` | TestU01's BigCrush. Odd results run again with two new seeds | BigCrush |
 | `rrc-mixer-*` | Seed mixers alone, on 256 input patterns to 2<sup>32</sup> bytes each | The seed mixer |
-| `rrc-pattern-*` | The first draw of each engine, on seeds from the same 256 patterns | Not in the article |
+| `rrc-pattern-*` | The first draw of each engine, on seeds from the same 256 patterns | Neighboring seeds |
 
 You can also run a part of it:
 
@@ -43,7 +43,7 @@ python tests/statistical/run.py full --list
 python tests/statistical/run.py full --status
 ```
 
-Four failures are expected, besides those of the known-bad generators: `SmallFast16` fails PractRand at 2<sup>35</sup> bytes, `Mwc8` with seed 1 fails at 2<sup>43</sup>, `RomuDuoJr` fails on first draws at 2<sup>30</sup>, and MurmurHash3's mixer fails the RRC patterns. The script counts these as `ok`. `measured` means that I have no earlier result to compare with.
+Three kinds of failure are expected, besides those of the known-bad generators: `SmallFast16` fails PractRand at 2<sup>35</sup> bytes, `Mwc8` with seed 1 fails at 2<sup>43</sup>, and the mixers from MurmurHash3, SplitMix64 and its variant 13 fail the RRC patterns. The script counts these as `ok`. `measured` means that there is no single expected result: `Xoshiro256SS` fails 21 of its 256 patterns.
 
 ## Results
 
